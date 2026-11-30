@@ -13,6 +13,9 @@
 - `FlxSprite`: Added `fadeTo`, `moveTo`, `popScale`, `flashTint` and `cancelTweens`
 - `FlxCamera`: Added `panTo`, `rotateTo`, `fadeAlphaTo` and `cancelTweens`
 - `FlxTypedGroup`: Added `firstWhere`, `anyWhere`, `allWhere` and `sortBy`
+- `FlxSprite`: Added `rotateTo`, `colorTo`, `tweenScale`, `squash`, `pulseScale`, `shakeFor`, `flickerFor`, `showFade`, `hideFade` and `isTweening`
+- `FlxSprite`: Added `distanceTo`, `angleTo`, `pointAt`, `faceToward`, `playAnimOnce` and `snapPosition`
+- `FlxSprite`: `cancelTweens` now also stops tweens on `offset` and `origin`
 - `FlxMath`: Added `remapClamped`, `snapTo`, `pingPong` and `smoothStep`
 - Merged the latest FunkinCrew/flixel changes (queued sound time and a deprecation for backwards compatibility)
 

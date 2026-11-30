@@ -820,6 +820,137 @@ class FlxSprite extends FlxObject
 	{
 		flixel.tweens.FlxTween.cancelTweensOf(this);
 		flixel.tweens.FlxTween.cancelTweensOf(scale);
+		flixel.tweens.FlxTween.cancelTweensOf(offset);
+		flixel.tweens.FlxTween.cancelTweensOf(origin);
+	}
+
+	public function isTweening():Bool
+	{
+		return @:privateAccess (flixel.tweens.FlxTween.globalManager.containsTweensOf(this) || flixel.tweens.FlxTween.globalManager.containsTweensOf(scale));
+	}
+
+	public function rotateTo(angle:Float, duration:Float = 0.3, ?ease:Float->Float, ?onComplete:Void->Void):flixel.tweens.FlxTween
+	{
+		return flixel.tweens.FlxTween.tween(this, {angle: angle}, duration, {
+			ease: ease,
+			onComplete: onComplete == null ? null : function(_) onComplete()
+		});
+	}
+
+	public function colorTo(target:FlxColor, duration:Float = 0.3, ?ease:Float->Float, ?onComplete:Void->Void):flixel.tweens.FlxTween
+	{
+		return flixel.tweens.FlxTween.color(this, duration, color, target, {
+			ease: ease,
+			onComplete: onComplete == null ? null : function(_) onComplete()
+		});
+	}
+
+	public function tweenScale(x:Float, ?y:Float, duration:Float = 0.3, ?ease:Float->Float, ?onComplete:Void->Void):flixel.tweens.FlxTween
+	{
+		return flixel.tweens.FlxTween.tween(scale, {x: x, y: y != null ? y : x}, duration, {
+			ease: ease,
+			onComplete: onComplete == null ? null : function(_) onComplete()
+		});
+	}
+
+	public function squash(amountX:Float = 0.2, amountY:Float = -0.15, duration:Float = 0.25, ?ease:Float->Float):flixel.tweens.FlxTween
+	{
+		var baseX = scale.x;
+		var baseY = scale.y;
+		scale.set(baseX * (1 + amountX), baseY * (1 + amountY));
+		return flixel.tweens.FlxTween.tween(scale, {x: baseX, y: baseY}, duration, {ease: ease != null ? ease : flixel.tweens.FlxEase.elasticOut});
+	}
+
+	public function pulseScale(amount:Float = 0.05, period:Float = 0.5, ?ease:Float->Float):flixel.tweens.FlxTween
+	{
+		var baseX = scale.x;
+		var baseY = scale.y;
+		return flixel.tweens.FlxTween.tween(scale, {x: baseX * (1 + amount), y: baseY * (1 + amount)}, period / 2, {
+			ease: ease != null ? ease : flixel.tweens.FlxEase.sineInOut,
+			type: flixel.tweens.FlxTween.FlxTweenType.PINGPONG
+		});
+	}
+
+	public function shakeFor(intensity:Float = 0.02, duration:Float = 0.3, axes:flixel.util.FlxAxes = XY):flixel.tweens.FlxTween
+	{
+		return flixel.tweens.FlxTween.shake(this, intensity, duration, axes);
+	}
+
+	public function flickerFor(duration:Float = 1, interval:Float = 0.04, endVisible:Bool = true, ?onComplete:Void->Void):flixel.effects.FlxFlicker
+	{
+		return flixel.effects.FlxFlicker.flicker(this, duration, interval, endVisible, true, onComplete == null ? null : function(_) onComplete());
+	}
+
+	public function showFade(duration:Float = 0.3, alpha:Float = 1, ?ease:Float->Float):flixel.tweens.FlxTween
+	{
+		visible = true;
+		this.alpha = 0;
+		return fadeTo(alpha, duration, ease);
+	}
+
+	public function hideFade(duration:Float = 0.3, kill:Bool = false, ?ease:Float->Float):flixel.tweens.FlxTween
+	{
+		return fadeTo(0, duration, ease, function()
+		{
+			if (kill)
+				this.kill();
+			else
+				visible = false;
+		});
+	}
+
+	public function distanceTo(target:FlxObject):Float
+	{
+		var dx = (target.x + target.width / 2) - (x + width / 2);
+		var dy = (target.y + target.height / 2) - (y + height / 2);
+		return Math.sqrt(dx * dx + dy * dy);
+	}
+
+	public function angleTo(target:FlxObject):Float
+	{
+		var dx = (target.x + target.width / 2) - (x + width / 2);
+		var dy = (target.y + target.height / 2) - (y + height / 2);
+		return Math.atan2(dy, dx) * 180 / Math.PI;
+	}
+
+	public function pointAt(targetX:Float, targetY:Float, offsetAngle:Float = 0):FlxSprite
+	{
+		angle = Math.atan2(targetY - (y + height / 2), targetX - (x + width / 2)) * 180 / Math.PI + offsetAngle;
+		return this;
+	}
+
+	public function faceToward(targetX:Float, facesLeft:Bool = false):FlxSprite
+	{
+		var left = targetX < x + width / 2;
+		flipX = facesLeft ? !left : left;
+		return this;
+	}
+
+	public function playAnimOnce(name:String, ?onFinish:Void->Void, force:Bool = true):Bool
+	{
+		if (animation.getByName(name) == null)
+			return false;
+		animation.play(name, force);
+		if (onFinish != null)
+		{
+			var listener:String->Void = null;
+			listener = function(finished:String)
+			{
+				if (finished != name)
+					return;
+				animation.onFinish.remove(listener);
+				onFinish();
+			};
+			animation.onFinish.add(listener);
+		}
+		return true;
+	}
+
+	public function snapPosition():FlxSprite
+	{
+		x = Math.round(x);
+		y = Math.round(y);
+		return this;
 	}
 
 
