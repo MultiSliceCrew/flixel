@@ -1557,6 +1557,35 @@ class FlxCamera extends FlxBasic
 		_zoomComplete = null;
 	}
 
+	public function panTo(x:Float, y:Float, duration:Float = 0.5, ?ease:Float->Float, ?onComplete:Void->Void):flixel.tweens.FlxTween
+	{
+		return flixel.tweens.FlxTween.tween(scroll, {x: x, y: y}, duration, {
+			ease: ease,
+			onComplete: onComplete == null ? null : function(_) onComplete()
+		});
+	}
+
+	public function rotateTo(angle:Float, duration:Float = 0.5, ?ease:Float->Float, ?onComplete:Void->Void):flixel.tweens.FlxTween
+	{
+		return flixel.tweens.FlxTween.tween(this, {angle: angle}, duration, {
+			ease: ease,
+			onComplete: onComplete == null ? null : function(_) onComplete()
+		});
+	}
+
+	public function fadeAlphaTo(alpha:Float, duration:Float = 0.5, ?ease:Float->Float):flixel.tweens.FlxTween
+	{
+		return flixel.tweens.FlxTween.tween(this, {alpha: alpha}, duration, {ease: ease});
+	}
+
+	public function cancelTweens():Void
+	{
+		stopZoomTween();
+		flixel.tweens.FlxTween.cancelTweensOf(this);
+		flixel.tweens.FlxTween.cancelTweensOf(scroll);
+	}
+
+
 	function updateZoomTween(elapsed:Float):Void
 	{
 		if (_zoomTime < 0)

@@ -570,6 +570,47 @@ class FlxTypedGroup<T:FlxBasic> extends FlxBasic implements IFlxGroupable<T>
 		return result;
 	}
 
+	public function firstWhere(func:T->Bool):Null<T>
+	{
+		for (basic in members)
+		{
+			if (basic != null && func(basic))
+				return basic;
+		}
+		return null;
+	}
+
+	public function anyWhere(func:T->Bool):Bool
+	{
+		return firstWhere(func) != null;
+	}
+
+	public function allWhere(func:T->Bool):Bool
+	{
+		for (basic in members)
+		{
+			if (basic != null && !func(basic))
+				return false;
+		}
+		return true;
+	}
+
+	public function sortBy(func:T->Float, descending:Bool = false):Void
+	{
+		members.sort(function(a:T, b:T):Int
+		{
+			if (a == null)
+				return b == null ? 0 : 1;
+			if (b == null)
+				return -1;
+			var va = func(a);
+			var vb = func(b);
+			var result = va < vb ? -1 : (va > vb ? 1 : 0);
+			return descending ? -result : result;
+		});
+	}
+
+
 	/**
 	 * Call this function to retrieve the first object with `exists == false` in the group.
 	 * This is handy for recycling in general, e.g. respawning enemies.

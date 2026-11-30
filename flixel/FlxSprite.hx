@@ -785,6 +785,44 @@ class FlxSprite extends FlxObject
 		return false;
 	}
 
+	public function fadeTo(alpha:Float, duration:Float = 0.3, ?ease:Float->Float, ?onComplete:Void->Void):flixel.tweens.FlxTween
+	{
+		return flixel.tweens.FlxTween.tween(this, {alpha: alpha}, duration, {
+			ease: ease,
+			onComplete: onComplete == null ? null : function(_) onComplete()
+		});
+	}
+
+	public function popScale(amount:Float = 0.1, duration:Float = 0.2, ?ease:Float->Float):flixel.tweens.FlxTween
+	{
+		var baseX = scale.x;
+		var baseY = scale.y;
+		scale.set(baseX * (1 + amount), baseY * (1 + amount));
+		return flixel.tweens.FlxTween.tween(scale, {x: baseX, y: baseY}, duration, {ease: ease != null ? ease : flixel.tweens.FlxEase.quadOut});
+	}
+
+	public function flashTint(tint:FlxColor, duration:Float = 0.25, ?ease:Float->Float):flixel.tweens.FlxTween
+	{
+		var original = color;
+		color = tint;
+		return flixel.tweens.FlxTween.color(this, duration, tint, original, {ease: ease});
+	}
+
+	public function moveTo(x:Float, y:Float, duration:Float = 0.3, ?ease:Float->Float, ?onComplete:Void->Void):flixel.tweens.FlxTween
+	{
+		return flixel.tweens.FlxTween.tween(this, {x: x, y: y}, duration, {
+			ease: ease,
+			onComplete: onComplete == null ? null : function(_) onComplete()
+		});
+	}
+
+	public function cancelTweens():Void
+	{
+		flixel.tweens.FlxTween.cancelTweensOf(this);
+		flixel.tweens.FlxTween.cancelTweensOf(scale);
+	}
+
+
 	/**
 	 * Updates the sprite's hitbox (`width`, `height`, `offset`) according to the current `scale`.
 	 * Also calls `centerOrigin()`.

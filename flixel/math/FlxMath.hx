@@ -165,6 +165,38 @@ class FlxMath
 			result += range;
 		return result + min;
 	}
+
+	public static function remapClamped(value:Float, start1:Float, stop1:Float, start2:Float, stop2:Float):Float
+	{
+		if (start1 == stop1)
+			return start2;
+		var t = (value - start1) / (stop1 - start1);
+		t = t < 0 ? 0 : (t > 1 ? 1 : t);
+		return start2 + (stop2 - start2) * t;
+	}
+
+	public static function snapTo(value:Float, step:Float):Float
+	{
+		return step <= 0 ? value : Math.round(value / step) * step;
+	}
+
+	public static function pingPong(value:Float, length:Float):Float
+	{
+		if (length <= 0)
+			return 0;
+		var t = wrapFloat(value, 0, length * 2);
+		return t > length ? length * 2 - t : t;
+	}
+
+	public static function smoothStep(edge0:Float, edge1:Float, value:Float):Float
+	{
+		if (edge0 == edge1)
+			return value < edge0 ? 0 : 1;
+		var t = (value - edge0) / (edge1 - edge0);
+		t = t < 0 ? 0 : (t > 1 ? 1 : t);
+		return t * t * (3 - 2 * t);
+	}
+
 	
 	/**
 	 * Checks if number is in defined range. A null bound means that side is unbounded.
