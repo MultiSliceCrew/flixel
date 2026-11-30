@@ -1,4 +1,4 @@
-### Unreleased (BrenninhoTools fork)
+### Unreleased (MultiSliceCrew fork)
 
 #### New features:
 - `FlxG.safeArea`: The area of the game not covered by notches, rounded corners or system bars
@@ -10,6 +10,11 @@
 - `FlxText`: Added `fitToWidth` to shrink the font until the text fits
 - `FlxCamera`: Added `zoomTo`, `bumpZoom`, `isZoomTweening` and `stopZoomTween`
 - `FlxSave`: Added `get`, `set`, `has` and `remove`
+- `FlxSprite`: Added `fadeTo`, `moveTo`, `popScale`, `flashTint` and `cancelTweens`
+- `FlxCamera`: Added `panTo`, `rotateTo`, `fadeAlphaTo` and `cancelTweens`
+- `FlxTypedGroup`: Added `firstWhere`, `anyWhere`, `allWhere` and `sortBy`
+- `FlxMath`: Added `remapClamped`, `snapTo`, `pingPong` and `smoothStep`
+- Merged the latest FunkinCrew/flixel changes (queued sound time and a deprecation for backwards compatibility)
 
 ### 6.1.2 (December 6, 2025)
 
