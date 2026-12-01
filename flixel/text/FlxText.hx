@@ -730,9 +730,18 @@ class FlxText extends FlxSprite
 		return _font;
 	}
 	
+	public static var fontRedirect:Null<String->Null<String>> = null;
+	
 	function set_font(Font:String):String
 	{
 		textField.embedFonts = true;
+		
+		if (fontRedirect != null)
+		{
+			var redirected:Null<String> = fontRedirect(Font);
+			if (redirected != null)
+				Font = redirected;
+		}
 		
 		if (Font != null)
 		{
