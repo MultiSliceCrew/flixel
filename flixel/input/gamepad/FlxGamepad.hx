@@ -920,6 +920,48 @@ class FlxGamepad implements IFlxDestroyable
 	}
 	
 	/**
+	 * Rumbles both motors with the same strength.
+	 *
+	 * @param	strength  From `0` to `1`
+	 * @param	duration  The length of the rumble in milliseconds
+	 */
+	public inline function pulse(strength:Float, duration:Int):Void
+	{
+		rumble(strength, strength, duration);
+	}
+	
+	/**
+	 * Stops any rumble effect.
+	 */
+	public inline function stopRumble():Void
+	{
+		rumble(0, 0, 0);
+	}
+	
+	/**
+	 * Gets the directions an analog stick is pushed towards.
+	 *
+	 * @param	stick      `LEFT_ANALOG_STICK` or `RIGHT_ANALOG_STICK`
+	 * @param	threshold  How far the stick must move, from `0` to `1`
+	 */
+	public function stickDirection(stick:FlxGamepadInputID, threshold:Float = 0.5):flixel.util.FlxDirectionFlags
+	{
+		var x:Float = getXAxis(stick);
+		var y:Float = getYAxis(stick);
+		return flixel.util.FlxDirectionFlags.fromBools(x <= -threshold, x >= threshold, y <= -threshold, y >= threshold);
+	}
+	
+	/**
+	 * Gets the directions held with the d-pad or the left stick, useful for menus.
+	 */
+	public function menuDirection(threshold:Float = 0.5):flixel.util.FlxDirectionFlags
+	{
+		var stick = stickDirection(LEFT_ANALOG_STICK, threshold);
+		return flixel.util.FlxDirectionFlags.fromBools(pressed.DPAD_LEFT || stick.has(LEFT), pressed.DPAD_RIGHT || stick.has(RIGHT), pressed.DPAD_UP || stick.has(UP),
+			pressed.DPAD_DOWN || stick.has(DOWN));
+	}
+	
+	/**
 	 * Update the LED color.
 	 * 
 	 * @param color The intensity of the color.

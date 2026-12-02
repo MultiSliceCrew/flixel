@@ -199,6 +199,26 @@ class FlxGamepadManager implements IFlxInputManager
 	}
 	
 	/**
+	 * Rumbles every connected gamepad.
+	 *
+	 * @param	duration  The length of the rumble in milliseconds
+	 */
+	public function rumbleAll(lowFrequency:Float, highFrequency:Float, duration:Int):Void
+	{
+		for (gamepad in _gamepads)
+			if (gamepad != null && gamepad.connected)
+				gamepad.rumble(lowFrequency, highFrequency, duration);
+	}
+	
+	/**
+	 * Stops the rumble of every connected gamepad.
+	 */
+	public inline function stopRumble():Void
+	{
+		rumbleAll(0, 0, 0);
+	}
+	
+	/**
 	 * Whether any buttons have the specified input state on any gamepad.
 	 */
 	public function anyButton(state:FlxInputState = PRESSED):Bool
