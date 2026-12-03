@@ -78,6 +78,9 @@ class FlxPointer
 		if (camera == null)
 			camera = FlxG.camera;
 			
+		if (camera == null)
+			return (result == null ? FlxPoint.get() : result).set(gameX, gameY);
+			
 		final p = getViewPosition(camera, FlxPoint.weak());
 		return camera.viewToWorldPosition(p, 1, 1, result);
 	}
@@ -113,6 +116,9 @@ class FlxPointer
 	{
 		if (camera == null)
 			camera = FlxG.camera;
+			
+		if (camera == null)
+			return (result == null ? FlxPoint.get() : result).set(gameX, gameY);
 			
 		return camera.gameToViewPosition(gameX, gameY, result);
 	}
