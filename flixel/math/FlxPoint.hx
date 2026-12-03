@@ -310,9 +310,14 @@ import openfl.geom.Point;
 	/**
 	 * Set the coordinates of this point object.
 	 *
-	 * @param   x  The X-coordinate of the point in space.
-	 * @param   y  The Y-coordinate of the point in space.
+	 * @param   n  The X and Y coordinate of the point in space.
 	 */
+	public inline function setXY(n:Float):FlxPoint
+	{
+		return set(n, n);
+	}
+	
+	
 	public function smoothLerpTo(targetX:Float, targetY:Float, elapsed:Float, duration:Float, precision:Float = 0.01):FlxPoint
 	{
 		return set(FlxMath.smoothLerpPrecision(x, targetX, elapsed, duration, precision), FlxMath.smoothLerpPrecision(y, targetY, elapsed, duration, precision));
@@ -323,9 +328,35 @@ import openfl.geom.Point;
 		return set(FlxMath.decay(x, targetX, halfLife, elapsed), FlxMath.decay(y, targetY, halfLife, elapsed));
 	}
 
-	public inline function set(x:Float = 0, y:Float = 0):FlxPoint
+	/**
+	 * Set the coordinates of this point object.
+	 *
+	 * @param   x  The X-coordinate of the point in space.
+	 * @param   y  The Y-coordinate of the point in space.
+	 */
+	overload public inline extern function set(x:Float, y:Float):FlxPoint
 	{
 		return this.set(x, y);
+	}
+	
+	/**
+	 * Sets the x coordinate of this point and zeroes the y coordinate.
+	 *
+	 * @param   x  The X-coordinate of the point in space.
+	 */
+	@:deprecated("set(n) with one arg, is deprecated, use the two-arged set(n, 0), instead") // 6.2.0
+	overload public inline extern function set(x:Float):FlxPoint
+	{
+		return set(x, 0);
+	}
+	
+	/**
+	 * Set the coordinates of this point to zero.
+	 */
+	// @:deprecated("set() with no args, is deprecated, use the two-arged set(0, 0), setXY(0) or zero(), instead")
+	overload public inline extern function set():FlxPoint
+	{
+		return set(0, 0);
 	}
 	
 	/**
@@ -1702,86 +1733,35 @@ abstract FlxReadOnlyPoint(FlxPoint) from FlxPoint
 		return this.degrees;
 		
 	// hide underlying mutators
-	inline function set(x = 0, y = 0):FlxReadOnlyPoint
-		return this.set(x, y);
-		
-	inline function add(x = 0, y = 0):FlxReadOnlyPoint
-		return this.add(x, y);
-		
-	inline function addPoint(point):FlxReadOnlyPoint
-		return this.add(point);
-		
-	inline function subtract(x = 0, y = 0):FlxReadOnlyPoint
-		return this.subtract(x, y);
-		
-	inline function subtractPoint(point):FlxReadOnlyPoint
-		return this.subtract(point);
-		
-	inline function scale(x = 0, y = 0):FlxReadOnlyPoint
-		return this.scale(x, y);
-		
-	inline function scalePoint(point):FlxReadOnlyPoint
-		return this.scale(point);
-		
-	inline function copyFrom(point):FlxReadOnlyPoint
-		return this.copyFrom(point);
-		
-	inline function copyFromFlash(point):FlxReadOnlyPoint
-		return this.copyFrom(point);
-		
-	inline function floor():FlxReadOnlyPoint
-		return this.floor();
-		
-	inline function ceil():FlxReadOnlyPoint
-		return this.ceil();
-		
-	inline function round():FlxReadOnlyPoint
-		return this.round();
-		
-	inline function rotate(pivot, degrees):FlxReadOnlyPoint
-		return this.pivotDegrees(pivot, degrees);
-		
-	inline function pivotRadians(pivot, radians):FlxReadOnlyPoint
-		return this.pivotRadians(pivot, radians);
-		
-	inline function pivotDegrees(pivot, degrees):FlxReadOnlyPoint
-		return this.pivotDegrees(pivot, degrees);
-		
-	inline function transform(matrix):FlxReadOnlyPoint
-		return this.transform(matrix);
-		
-	inline function zero():FlxReadOnlyPoint
-		return this.zero();
-		
-	inline function normalize():FlxReadOnlyPoint
-		return this.normalize();
-		
-	inline function rotateByRadians(rads):FlxReadOnlyPoint
-		return this.rotateByRadians(rads);
-		
-	inline function rotateByDegrees(degs):FlxReadOnlyPoint
-		return this.rotateByDegrees(degs);
-		
-	inline function rotateWithTrig(sin, cos):FlxReadOnlyPoint
-		return this.rotateWithTrig(sin, cos);
-		
-	inline function setPolarRadians(length, radians):FlxReadOnlyPoint
-		return this.setPolarRadians(length, radians);
-		
-	inline function setPolarDegrees(length, degrees):FlxReadOnlyPoint
-		return this.setPolarDegrees(length, degrees);
-		
-	inline function negate():FlxReadOnlyPoint
-		return this.negate();
-		
-	inline function truncate(max):FlxReadOnlyPoint
-		return this.truncate(max);
-		
-	inline function bounce(normal, coeff = 1.0):FlxReadOnlyPoint
-		return this.bounce(normal, coeff);
-		
-	inline function bounceWithFriction(normal, coeff = 1.0, friction = 0.0):FlxReadOnlyPoint
-		return this.bounce(normal, coeff);
+	overload inline extern function set(x, y):FlxReadOnlyPoint return this.set(x, y);
+	overload inline extern function set(x):FlxReadOnlyPoint return this.set(x);
+	overload inline extern function set():FlxReadOnlyPoint return this.set();
+	inline function add(x = 0, y = 0):FlxReadOnlyPoint return this.add(x, y);
+	inline function addPoint(point):FlxReadOnlyPoint return this.add(point);
+	inline function subtract(x = 0, y = 0):FlxReadOnlyPoint return this.subtract(x, y);
+	inline function subtractPoint(point):FlxReadOnlyPoint return this.subtract(point);
+	inline function scale(x = 0, y = 0):FlxReadOnlyPoint return this.scale(x, y);
+	inline function scalePoint(point):FlxReadOnlyPoint return this.scale(point);
+	inline function copyFrom(point):FlxReadOnlyPoint return this.copyFrom(point);
+	inline function copyFromFlash(point):FlxReadOnlyPoint return this.copyFrom(point);
+	inline function floor():FlxReadOnlyPoint return this.floor();
+	inline function ceil():FlxReadOnlyPoint return this.ceil();
+	inline function round():FlxReadOnlyPoint return this.round();
+	inline function rotate(pivot, degrees):FlxReadOnlyPoint return this.pivotDegrees(pivot, degrees);
+	inline function pivotRadians(pivot, radians):FlxReadOnlyPoint return this.pivotRadians(pivot, radians);
+	inline function pivotDegrees(pivot, degrees):FlxReadOnlyPoint return this.pivotDegrees(pivot, degrees);
+	inline function transform(matrix):FlxReadOnlyPoint return this.transform(matrix);
+	inline function zero():FlxReadOnlyPoint return this.zero();
+	inline function normalize():FlxReadOnlyPoint return this.normalize();
+	inline function rotateByRadians(rads):FlxReadOnlyPoint return this.rotateByRadians(rads);
+	inline function rotateByDegrees(degs):FlxReadOnlyPoint return this.rotateByDegrees(degs);
+	inline function rotateWithTrig(sin, cos):FlxReadOnlyPoint return this.rotateWithTrig(sin, cos);
+	inline function setPolarRadians(length, radians):FlxReadOnlyPoint return this.setPolarRadians(length, radians);
+	inline function setPolarDegrees(length, degrees):FlxReadOnlyPoint return this.setPolarDegrees(length, degrees);
+	inline function negate():FlxReadOnlyPoint return this.negate();
+	inline function truncate(max):FlxReadOnlyPoint return this.truncate(max);
+	inline function bounce(normal, coeff = 1.0):FlxReadOnlyPoint return this.bounce(normal, coeff);
+	inline function bounceWithFriction(normal, coeff = 1.0, friction = 0.0):FlxReadOnlyPoint return this.bounce(normal, coeff);
 }
 
 /**
@@ -1818,7 +1798,7 @@ class FlxCallbackPoint extends FlxBasePoint
 		}
 	}
 	
-	override public function set(x:Float = 0, y:Float = 0):FlxCallbackPoint
+	override function set(x:Float = 0, y:Float = 0)
 	{
 		@:bypassAccessor this.x = x;
 		@:bypassAccessor this.y = y;

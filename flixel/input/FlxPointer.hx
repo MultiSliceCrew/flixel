@@ -78,12 +78,8 @@ class FlxPointer
 		if (camera == null)
 			camera = FlxG.camera;
 			
-		result = getViewPosition(camera, result);
-		
-		if (camera != null)
-			result.add(camera.scroll);
-			
-		return result;
+		final p = getViewPosition(camera, FlxPoint.weak());
+		return camera.viewToWorldPosition(p, 1, 1, result);
 	}
 	
 	/**
@@ -118,13 +114,7 @@ class FlxPointer
 		if (camera == null)
 			camera = FlxG.camera;
 			
-		if (result == null)
-			result = FlxPoint.get();
-			
-		result.x = camera != null ? Std.int((gameX - camera.x) / camera.zoom + camera.viewMarginX) : gameX;
-		result.y = camera != null ? Std.int((gameY - camera.y) / camera.zoom + camera.viewMarginY) : gameY;
-		
-		return result;
+		return camera.gameToViewPosition(gameX, gameY, result);
 	}
 	
 	/**

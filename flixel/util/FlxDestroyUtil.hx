@@ -1,9 +1,9 @@
 package flixel.util;
 
+import flixel.util.FlxPool.IFlxPooled;
 import openfl.display.BitmapData;
 import openfl.display.DisplayObject;
 import openfl.display.DisplayObjectContainer;
-import flixel.util.FlxPool.IFlxPooled;
 
 class FlxDestroyUtil
 {
@@ -21,7 +21,7 @@ class FlxDestroyUtil
 		}
 		return null;
 	}
-	
+
 	/**
 	 * Destroy every element of an array of IFlxDestroyables
 	 *
@@ -38,22 +38,36 @@ class FlxDestroyUtil
 		}
 		return null;
 	}
-	
+
 	/**
-	 * Checks if an object is not null before putting it back into the pool, always returns null.
+	 * Checks if an object is not `null` before putting it back into the pool, always returns `null`
 	 *
-	 * @param	object	An IFlxPooled object that will be put back into the pool if it's not null
-	 * @return	null
+	 * @param   object  An `IFlxPooled` object that will be put back into the pool if it's not `null`
+	 * @return  `null`
 	 */
 	public static function put<T:IFlxPooled>(object:IFlxPooled):T
 	{
 		if (object != null)
-		{
 			object.put();
-		}
+		
 		return null;
 	}
-	
+
+	/**
+	 * Checks if an object is not null before calling `putWeak`, always returns `null`
+	 *
+	 * @param   object  An `IFlxPooled` object that will be put back into the pool if it's not `null`
+	 * @return  `null`
+	 * @since 6.2.0
+	 */
+	public static function putWeak<T:IFlxPooled>(object:IFlxPooled):T
+	{
+		if (object != null)
+			object.putWeak();
+		
+		return null;
+	}
+
 	/**
 	 * Puts all objects in an Array of IFlxPooled objects back into
 	 * the pool by calling FlxDestroyUtil.put() on them
@@ -71,7 +85,7 @@ class FlxDestroyUtil
 		}
 		return null;
 	}
-	
+
 	#if !macro
 	/**
 	 * Checks if a BitmapData object is not null before calling dispose() on it, always returns null.
@@ -87,7 +101,7 @@ class FlxDestroyUtil
 		}
 		return null;
 	}
-	
+
 	/**
 	 * Checks if a BitmapData object is not null and it's size isn't equal to specified one before calling dispose() on it.
 	 */
@@ -102,10 +116,10 @@ class FlxDestroyUtil
 		{
 			return bitmapData;
 		}
-		
+
 		return null;
 	}
-	
+
 	public static function removeChild<T:DisplayObject>(parent:DisplayObjectContainer, child:T):T
 	{
 		if (parent != null && child != null && parent.contains(child))

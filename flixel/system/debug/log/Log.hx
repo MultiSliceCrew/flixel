@@ -11,17 +11,17 @@ class Log extends Window
 {
 	public static inline var MAX_LOG_LINES:Int = 200;
 	static inline var LINE_BREAK:String = #if js "\n" #else "<br>" #end;
-	
+
 	var _text:TextField;
 	var _lines:Array<String>;
-	
+
 	/**
 	 * Creates a log window object
 	 */
 	public function new()
 	{
 		super("Log", Icon.log);
-		
+
 		_text = new TextField();
 		_text.x = 2;
 		_text.y = 15;
@@ -31,10 +31,10 @@ class Log extends Window
 		_text.embedFonts = true;
 		_text.defaultTextFormat = new TextFormat(FlxAssets.FONT_DEBUGGER, 12, 0xffffff);
 		addChild(_text);
-		
+
 		_lines = new Array<String>();
 	}
-	
+
 	/**
 	 * Clean up memory
 	 */
@@ -45,11 +45,11 @@ class Log extends Window
 			removeChild(_text);
 			_text = null;
 		}
-		
+
 		_lines = null;
 		super.destroy();
 	}
-	
+
 	/**
 	 * Adds a new line to the log window.
 	 * 
@@ -57,7 +57,7 @@ class Log extends Window
 	 * @param   style     The LogStyle to be used
 	 * @param   fireOnce  If true, the log history is checked for matching logs
 	 */
-	public function add(data:Array<Dynamic>, style:LogStyle, fireOnce = false):Bool
+	public function add(data:Array<Dynamic>, style:FlxLogStyle, fireOnce = false):Bool
 	{
 		if (data == null)
 		{
@@ -65,11 +65,7 @@ class Log extends Window
 		}
 		
 		// Apply text formatting
-		#if (!js && !lime_console)
 		final text = style.toHtmlString(data);
-		#else
-		final text = style.toLogString(data);
-		#end
 		
 		// Check if the text has been added yet already
 		if (fireOnce)
@@ -82,15 +78,15 @@ class Log extends Window
 				}
 			}
 		}
-		
+
 		// Actually add it to the textfield
 		if (_lines.length <= 0)
 		{
 			_text.text = "";
 		}
-		
+
 		_lines.push(text);
-		
+
 		if (_lines.length > MAX_LOG_LINES)
 		{
 			_lines.shift();
@@ -99,27 +95,17 @@ class Log extends Window
 			{
 				newText += _lines[i] + LINE_BREAK;
 			}
-			// TODO: Make htmlText work on HTML5 target
-			#if (!js && !lime_console)
 			_text.htmlText = newText;
-			#else
-			_text.text = newText;
-			#end
 		}
 		else
 		{
-			// TODO: Make htmlText work on HTML5 target
-			#if (!js && !lime_console)
 			_text.htmlText += (text + LINE_BREAK);
-			#else
-			_text.text += text + LINE_BREAK;
-			#end
 		}
-		
+
 		_text.scrollV = Std.int(_text.maxScrollV);
 		return true;
 	}
-	
+
 	public function clear():Void
 	{
 		_text.text = "";
@@ -128,14 +114,14 @@ class Log extends Window
 		_text.scrollV = 0;
 		#end
 	}
-	
+
 	/**
 	 * Adjusts the width and height of the text field accordingly.
 	 */
 	override function updateSize():Void
 	{
 		super.updateSize();
-		
+
 		_text.width = _width - 10;
 		_text.height = _height - 15;
 	}
