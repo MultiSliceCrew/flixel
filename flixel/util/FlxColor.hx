@@ -88,6 +88,8 @@ abstract FlxColor(Int) from Int from UInt to Int to UInt
 	public var luminance(get, never):Float;
 	
 	static var COLOR_REGEX = ~/^(0x|#)(([A-F0-9]{2}){3,4})$/i;
+
+	static var BARE_HEX_REGEX = ~/^([A-F0-9]{2}){3,4}$/i;
 	
 	/**
 	 * Create a color from the least significant four bytes of an Int
@@ -176,6 +178,64 @@ abstract FlxColor(Int) from Int from UInt to Int to UInt
 		return color.setHSL(Hue, Saturation, Lightness, Alpha);
 	}
 	
+	public static function parse(value:Dynamic, fallback:FlxColor = FlxColor.WHITE):FlxColor
+	{
+		if (value == null)
+			return fallback;
+		if (Std.isOfType(value, Int))
+			return new FlxColor(value);
+		if (Std.isOfType(value, Float))
+			return new FlxColor(Std.int(value));
+		if (Std.isOfType(value, Array))
+		{
+			final parts:Array<Dynamic> = value;
+			return parts.length < 3 ? fallback : listToColor([for (part in parts) Std.string(part)], fallback);
+		}
+		var text:String = StringTools.trim(Std.string(value));
+		if (text.length == 0)
+			return fallback;
+		final direct:Null<FlxColor> = fromString(text);
+		if (direct != null)
+			return direct;
+		if (BARE_HEX_REGEX.match(text))
+		{
+			var color = new FlxColor(Std.parseInt("0x" + text));
+			if (text.length == 6)
+				color.alphaFloat = 1;
+			return color;
+		}
+		final lower:String = text.toLowerCase();
+		if (StringTools.startsWith(lower, "rgb"))
+		{
+			final open:Int = text.indexOf("(");
+			final close:Int = text.lastIndexOf(")");
+			if (open >= 0 && close > open)
+				text = text.substring(open + 1, close);
+		}
+		final parts:Array<String> = text.split(",");
+		if (parts.length >= 3)
+			return listToColor(parts, fallback);
+		return fallback;
+	}
+
+	static function listToColor(parts:Array<String>, fallback:FlxColor):FlxColor
+	{
+		final values:Array<Float> = [];
+		for (part in parts)
+		{
+			final number:Float = Std.parseFloat(StringTools.trim(part));
+			if (Math.isNaN(number))
+				return fallback;
+			values.push(number);
+		}
+		final scale:Bool = values[0] <= 1 && values[1] <= 1 && values[2] <= 1 && (values[0] % 1 != 0 || values[1] % 1 != 0 || values[2] % 1 != 0);
+		final channel = (v:Float) -> Std.int(Math.max(0, Math.min(255, scale ? v * 255 : v)));
+		var alpha:Int = 255;
+		if (values.length > 3)
+			alpha = values[3] <= 1 ? Std.int(Math.max(0, values[3]) * 255) : Std.int(Math.min(255, values[3]));
+		return fromRGB(channel(values[0]), channel(values[1]), channel(values[2]), alpha);
+	}
+
 	/**
 	 * Parses a `String` and returns a `FlxColor` or `null` if the `String` couldn't be parsed.
 	 *

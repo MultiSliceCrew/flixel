@@ -924,6 +924,50 @@ class FlxAnimationController implements IFlxDestroyable
 		return _animations.exists(name);
 	}
 	
+	public function playIfExists(name:Null<String>, force:Bool = false, reversed:Bool = false, frame:Int = 0):Bool
+	{
+		if (name == null || !_animations.exists(name))
+			return false;
+		play(name, force, reversed, frame);
+		return true;
+	}
+
+	public function hasPrefix(prefix:Null<String>):Bool
+	{
+		if (prefix == null || _sprite.frames == null)
+			return false;
+		for (frame in _sprite.frames.frames)
+		{
+			if (frame != null && frame.name != null && StringTools.startsWith(frame.name, prefix))
+				return true;
+		}
+		return false;
+	}
+
+	public function addByPrefixIfFound(name:String, prefix:String, frameRate:Float = 30.0, looped:Bool = true, flipX:Bool = false, flipY:Bool = false):Bool
+	{
+		if (!hasPrefix(prefix))
+			return false;
+		addByPrefix(name, prefix, frameRate, looped, flipX, flipY);
+		return _animations.exists(name);
+	}
+
+	public function addByIndicesIfFound(name:String, prefix:String, indices:Array<Int>, postfix:String = "", frameRate:Float = 30.0, looped:Bool = true,
+			flipX:Bool = false, flipY:Bool = false):Bool
+	{
+		if (!hasPrefix(prefix))
+			return false;
+		addByIndices(name, prefix, indices, postfix, frameRate, looped, flipX, flipY);
+		return _animations.exists(name);
+	}
+
+	public function playFirstIfIdle(name:Null<String>, force:Bool = true):Bool
+	{
+		if (_curAnim != null)
+			return false;
+		return playIfExists(name, force);
+	}
+
 	/**
 	 * Renames the animation with a new name.
 	 * @param oldName the name that is replaced.
