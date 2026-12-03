@@ -933,9 +933,49 @@ class FlxGamepad implements IFlxDestroyable
 	/**
 	 * Stops any rumble effect.
 	 */
-	public inline function stopRumble():Void
+	public function stopRumble():Void
 	{
 		rumble(0, 0, 0);
+		#if (FLX_GAMEINPUT_API && lime_haptic)
+		final gamepad = _device != null ? _device.getLimeGamepad() : null;
+		if (gamepad != null)
+			gamepad.stopRumble();
+		#end
+	}
+
+	public var hasRumble(get, never):Bool;
+
+	public var hasTriggerRumble(get, never):Bool;
+
+	function get_hasRumble():Bool
+	{
+		#if (FLX_GAMEINPUT_API && lime_haptic)
+		final gamepad = _device != null ? _device.getLimeGamepad() : null;
+		return gamepad != null && gamepad.hasRumble;
+		#elseif FLX_GAMEINPUT_API
+		return _device != null;
+		#else
+		return false;
+		#end
+	}
+
+	function get_hasTriggerRumble():Bool
+	{
+		#if (FLX_GAMEINPUT_API && lime_haptic)
+		final gamepad = _device != null ? _device.getLimeGamepad() : null;
+		return gamepad != null && gamepad.hasTriggerRumble;
+		#else
+		return false;
+		#end
+	}
+
+	public function rumbleTriggers(left:Float, right:Float, duration:Int):Void
+	{
+		#if (FLX_GAMEINPUT_API && lime_haptic)
+		final gamepad = _device != null ? _device.getLimeGamepad() : null;
+		if (gamepad != null)
+			gamepad.rumbleTriggers(left, right, duration);
+		#end
 	}
 	
 	/**
