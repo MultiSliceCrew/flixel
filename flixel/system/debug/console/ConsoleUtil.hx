@@ -7,14 +7,14 @@ using StringTools;
 using flixel.util.FlxArrayUtil;
 using flixel.util.FlxStringUtil;
 
-#if polymod
-import polymod.hscript._internal.Expr;
-import polymod.hscript._internal.Parser;
-import polymod.hscript._internal.Interp as HScriptInterp;
-#elseif hscript
+#if FLX_HSCRIPT_LIB
 import hscript.Expr;
 import hscript.Parser;
 import hscript.Interp as HScriptInterp;
+#elseif polymod
+import polymod.hscript._internal.Expr;
+import polymod.hscript._internal.Parser;
+import polymod.hscript._internal.Interp as HScriptInterp;
 #end
 
 /** 
@@ -42,10 +42,12 @@ class ConsoleUtil
 		parser.allowJSON = true;
 		parser.allowTypes = true;
 		
-		#if (polymod)
-		interp = new Interp(null, null);
-		#else
+		#if FLX_HSCRIPT_LIB
 		interp = new Interp();
+		interp.timeLimit = 5;
+		interp.maxCallDepth = 1000;
+		#else
+		interp = new Interp(null, null);
 		#end
 	}
 	
@@ -70,7 +72,24 @@ class ConsoleUtil
 	 */
 	public static function runCommand(input:String):Dynamic
 	{
+		#if FLX_HSCRIPT_LIB
+		interp.beginRun();
+		final result:Dynamic = interp.expr(parseCommand(input));
+		if (result != null)
+			interp.variables.set("_", result);
+		return result;
+		#else
 		return interp.expr(parseCommand(input));
+		#end
+	}
+
+	public static function format(value:Dynamic):Dynamic
+	{
+		#if FLX_HSCRIPT_LIB
+		return hscript.Inspect.valueToString(value);
+		#else
+		return value;
+		#end
 	}
 	
 	/**
@@ -121,6 +140,10 @@ class ConsoleUtil
 	
 	public static function getFields(Object:Dynamic):Array<String>
 	{
+		#if FLX_HSCRIPT_LIB
+		return hscript.Inspect.fieldsOf(Object);
+		#else
+
 		var fields = [];
 		if ((Object is Class)) // passed a class -> get static fields
 			fields = Type.getClassFields(Object);
@@ -148,6 +171,7 @@ class ConsoleUtil
 		}
 		
 		return sortFields(filteredFields);
+		#end
 	}
 	
 	static function sortFields(fields:Array<String>):Array<String>
@@ -197,7 +221,7 @@ private class Interp extends HScriptInterp
 		return array;
 	}
 	
-	#if (hscript && !polymod)
+	#if FLX_HSCRIPT_LIB
 	override function get(o:Dynamic, f:String):Dynamic
 	{
 		if (o == null)

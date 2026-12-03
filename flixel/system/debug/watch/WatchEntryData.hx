@@ -1,9 +1,9 @@
 package flixel.system.debug.watch;
 
-#if polymod
-import polymod.hscript._internal.Expr;
-#elseif hscript
+#if FLX_HSCRIPT_LIB
 import hscript.Expr;
+#elseif polymod
+import polymod.hscript._internal.Expr;
 #end
 
 enum WatchEntryData

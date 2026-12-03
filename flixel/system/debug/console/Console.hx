@@ -265,7 +265,7 @@ class Console extends Window
 			// Attempt to parse, run, and output the command
 			var output = ConsoleUtil.runCommand(text);
 			if (output != null)
-				ConsoleUtil.log(output);
+				ConsoleUtil.log(ConsoleUtil.format(output));
 				
 			history.addCommand(input.text);
 			

@@ -65,6 +65,12 @@ private enum UserDefine
 	 * If this flag is set to any string, that is used for the file extension
 	 */
 	FLX_DEFAULT_SOUND_EXT;
+
+	/**
+	 * Makes the debugger console use the hscript library instead of Polymod's hscript
+	 * when both are available
+	 */
+	FLX_CONSOLE_HSCRIPT;
 	
 	/**
 	 * Used to make the debug windows bigger
@@ -108,6 +114,7 @@ private enum HelperDefine
 	
 	FLX_MOUSE_ADVANCED;
 	FLX_NATIVE_CURSOR;
+	FLX_HSCRIPT_LIB;
 	FLX_SOUND_TRAY;
 	FLX_POINTER_INPUT;
 	FLX_JOYSTICK_API;
@@ -262,6 +269,9 @@ class FlxDefines
 			
 		if (!defined(FLX_NO_MOUSE) && !defined(FLX_NO_MOUSE_ADVANCED) && (!defined("flash") || defined("flash11_2")))
 			define(FLX_MOUSE_ADVANCED);
+			
+		if (defined("hscript") && (!defined("polymod") || defined(FLX_CONSOLE_HSCRIPT)))
+			define(FLX_HSCRIPT_LIB);
 			
 		if (!defined(FLX_NO_MOUSE) && !defined(FLX_NO_NATIVE_CURSOR) && defined("flash10_2"))
 			define(FLX_NATIVE_CURSOR);
