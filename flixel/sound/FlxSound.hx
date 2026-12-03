@@ -9,6 +9,7 @@ import flixel.system.FlxAssets.FlxSoundAsset;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxStringUtil;
 import lime.media.AudioSource;
+import lime.media.AudioFilter;
 import openfl.media.Sound;
 import openfl.utils.ByteArray;
 
@@ -193,6 +194,18 @@ class FlxSound extends FlxBasic
 		_proximityPan = false;
 		visible = false;
 		autoDestroy = false;
+	}
+	
+	public function addFilter(filter:AudioFilter)
+	{
+		if (_source != null)
+			_source.addFilter(filter);
+	}
+	
+	public function removeFilter(filter:AudioFilter):Void
+	{
+		if (_source != null)
+			_source.removeFilter(filter);
 	}
 	
 	override public function destroy():Void
