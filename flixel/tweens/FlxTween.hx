@@ -504,6 +504,26 @@ class FlxTween implements IFlxDestroyable
 		globalManager.cancelTweensOf(Object, FieldPaths);
 	}
 
+	public static function tweensOf(object:Dynamic, ?fieldPaths:Array<String>):Array<FlxTween>
+	{
+		return globalManager.tweensOf(object, fieldPaths);
+	}
+
+	public static function isTweening(object:Dynamic, ?fieldPaths:Array<String>):Bool
+	{
+		return globalManager.isTweening(object, fieldPaths);
+	}
+
+	public static function pauseTweensOf(object:Dynamic, ?fieldPaths:Array<String>):Void
+	{
+		globalManager.pauseTweensOf(object, fieldPaths);
+	}
+
+	public static function resumeTweensOf(object:Dynamic, ?fieldPaths:Array<String>):Void
+	{
+		globalManager.resumeTweensOf(object, fieldPaths);
+	}
+
 	public static function cancelTweensOfAll(objects:Array<Dynamic>, ?fieldPaths:Array<String>):Void
 	{
 		for (object in objects)
@@ -1510,6 +1530,38 @@ class FlxTweenManager extends FlxBasic
 		forEachTweensOf(Object, FieldPaths, function(tween) tween.cancel());
 	}
 	
+	public function tweensOf(object:Dynamic, ?fieldPaths:Array<String>):Array<FlxTween>
+	{
+		final result:Array<FlxTween> = [];
+		if (object != null)
+			forEachTweensOf(object, fieldPaths, function(tween) result.push(tween));
+		return result;
+	}
+
+	public function isTweening(object:Dynamic, ?fieldPaths:Array<String>):Bool
+	{
+		return object != null && containsTweensOf(object, fieldPaths);
+	}
+
+	public function pauseTweensOf(object:Dynamic, ?fieldPaths:Array<String>):Void
+	{
+		if (object != null)
+			forEachTweensOf(object, fieldPaths, function(tween) tween.active = false);
+	}
+
+	public function resumeTweensOf(object:Dynamic, ?fieldPaths:Array<String>):Void
+	{
+		if (object != null)
+			forEachTweensOf(object, fieldPaths, function(tween) tween.active = true);
+	}
+
+	public var length(get, never):Int;
+
+	inline function get_length():Int
+	{
+		return _tweens.length;
+	}
+
 	/**
 	 * Immediately updates all tweens on the specified object with the specified fields that
 	 * are not looping (type `FlxTween.LOOPING` or `FlxTween.PINGPONG`) and `active` through

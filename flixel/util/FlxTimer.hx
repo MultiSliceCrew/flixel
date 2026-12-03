@@ -413,6 +413,46 @@ class FlxTimerManager extends FlxBasic
 		}
 	}
 	
+	public var length(get, never):Int;
+
+	inline function get_length():Int
+	{
+		return _timers.length;
+	}
+
+	public function pauseAll(?filter:FlxTimer->Bool):Array<FlxTimer>
+	{
+		final paused:Array<FlxTimer> = [];
+		for (timer in _timers)
+		{
+			if (timer == null || !timer.active || timer.finished || (filter != null && !filter(timer)))
+				continue;
+			timer.active = false;
+			paused.push(timer);
+		}
+		return paused;
+	}
+
+	public function resumeAll(?filter:FlxTimer->Bool):Void
+	{
+		for (timer in _timers)
+		{
+			if (timer != null && !timer.active && !timer.finished && (filter == null || filter(timer)))
+				timer.active = true;
+		}
+	}
+
+	public function cancelAll(?filter:FlxTimer->Bool):Void
+	{
+		var i:Int = _timers.length;
+		while (i-- > 0)
+		{
+			final timer:FlxTimer = _timers[i];
+			if (timer != null && (filter == null || filter(timer)))
+				timer.cancel();
+		}
+	}
+
 	/**
 	 * Removes all the timers from the timer manager.
 	 */

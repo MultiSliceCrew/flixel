@@ -240,6 +240,75 @@ class FlxEase
 		}
 		return Math.pow(2, -10 * (t -= 0.5)) * Math.sin((t - (ELASTIC_PERIOD / 4)) * (2 * Math.PI) / ELASTIC_PERIOD) * 0.5 + 1;
 	}
+
+	public static final names:Array<String> = ['linear', 'quadIn', 'quadOut', 'quadInOut', 'cubeIn', 'cubeOut', 'cubeInOut', 'quartIn', 'quartOut', 'quartInOut', 'quintIn', 'quintOut', 'quintInOut', 'smoothStepIn', 'smoothStepOut', 'smoothStepInOut', 'smootherStepIn', 'smootherStepOut', 'smootherStepInOut', 'sineIn', 'sineOut', 'sineInOut', 'bounceIn', 'bounceOut', 'bounceInOut', 'circIn', 'circOut', 'circInOut', 'expoIn', 'expoOut', 'expoInOut', 'backIn', 'backOut', 'backInOut', 'elasticIn', 'elasticOut', 'elasticInOut'];
+
+	public static function fromString(name:Null<String>, ?fallback:EaseFunction):EaseFunction
+	{
+		final result:Null<EaseFunction> = find(name);
+		return result != null ? result : (fallback != null ? fallback : linear);
+	}
+
+	public static function find(name:Null<String>):Null<EaseFunction>
+	{
+		if (name == null)
+			return null;
+		var key:String = StringTools.trim(name).toLowerCase();
+		key = StringTools.replace(StringTools.replace(StringTools.replace(key, '_', ''), '-', ''), ' ', '');
+		if (StringTools.startsWith(key, 'flxease.'))
+			key = key.substr(8);
+		if (StringTools.startsWith(key, 'ease'))
+			key = key.substr(4);
+		key = StringTools.replace(key, 'quadratic', 'quad');
+		key = StringTools.replace(key, 'cubic', 'cube');
+		key = StringTools.replace(key, 'quartic', 'quart');
+		key = StringTools.replace(key, 'quintic', 'quint');
+		key = StringTools.replace(key, 'sinusoidal', 'sine');
+		key = StringTools.replace(key, 'exponential', 'expo');
+		key = StringTools.replace(key, 'circular', 'circ');
+		return switch (key)
+		{
+			case 'linear': linear;
+			case 'quadin': quadIn;
+			case 'quadout': quadOut;
+			case 'quadinout': quadInOut;
+			case 'cubein': cubeIn;
+			case 'cubeout': cubeOut;
+			case 'cubeinout': cubeInOut;
+			case 'quartin': quartIn;
+			case 'quartout': quartOut;
+			case 'quartinout': quartInOut;
+			case 'quintin': quintIn;
+			case 'quintout': quintOut;
+			case 'quintinout': quintInOut;
+			case 'smoothstepin': smoothStepIn;
+			case 'smoothstepout': smoothStepOut;
+			case 'smoothstepinout': smoothStepInOut;
+			case 'smootherstepin': smootherStepIn;
+			case 'smootherstepout': smootherStepOut;
+			case 'smootherstepinout': smootherStepInOut;
+			case 'sinein': sineIn;
+			case 'sineout': sineOut;
+			case 'sineinout': sineInOut;
+			case 'bouncein': bounceIn;
+			case 'bounceout': bounceOut;
+			case 'bounceinout': bounceInOut;
+			case 'circin': circIn;
+			case 'circout': circOut;
+			case 'circinout': circInOut;
+			case 'expoin': expoIn;
+			case 'expoout': expoOut;
+			case 'expoinout': expoInOut;
+			case 'backin': backIn;
+			case 'backout': backOut;
+			case 'backinout': backInOut;
+			case 'elasticin': elasticIn;
+			case 'elasticout': elasticOut;
+			case 'elasticinout': elasticInOut;
+			case 'none' | '': linear;
+			default: null;
+		}
+	}
 }
 
 typedef EaseFunction = Float->Float;
