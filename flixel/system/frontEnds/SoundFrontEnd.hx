@@ -302,6 +302,41 @@ class SoundFrontEnd
 		}
 	}
 
+	public function playingSounds(includeMusic = false):Array<FlxSound>
+	{
+		final result:Array<FlxSound> = [];
+		if (includeMusic && music != null && music.exists && music.playing)
+			result.push(music);
+		for (sound in list.members)
+		{
+			if (sound != null && sound.exists && sound.playing)
+				result.push(sound);
+		}
+		return result;
+	}
+
+	public function stopAllExcept(keep:Array<FlxSound>, includeMusic = false):Void
+	{
+		if (includeMusic && music != null && music.exists && music.playing && !keep.contains(music))
+			music.stop();
+		for (sound in list.members)
+		{
+			if (sound != null && sound.exists && sound.playing && !keep.contains(sound))
+				sound.stop();
+		}
+	}
+
+	public function seekBy(ms:Float, includeMusic = true):Void
+	{
+		if (includeMusic && music != null && music.exists)
+			music.time += ms;
+		for (sound in list.members)
+		{
+			if (sound != null && sound.exists)
+				sound.time += ms;
+		}
+	}
+
 	/**
 	 * Called by FlxGame on state changes to stop and destroy sounds.
 	 *

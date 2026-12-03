@@ -503,6 +503,15 @@ class FlxTween implements IFlxDestroyable
 	{
 		globalManager.cancelTweensOf(Object, FieldPaths);
 	}
+
+	public static function cancelTweensOfAll(objects:Array<Dynamic>, ?fieldPaths:Array<String>):Void
+	{
+		for (object in objects)
+		{
+			if (object != null)
+				globalManager.cancelTweensOf(object, fieldPaths);
+		}
+	}
 	
 	/**
 	 * Immediately updates all tweens on the specified object with the specified fields that
