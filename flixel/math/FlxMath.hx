@@ -151,6 +151,25 @@ class FlxMath
 		return target + (value - target) * Math.pow(2, -elapsed / halfLife);
 	}
 
+	public static function smoothLerpPrecision(value:Float, target:Float, elapsed:Float, duration:Float, precision:Float = 0.01):Float
+	{
+		if (elapsed == 0)
+			return value;
+		if (value == target || duration <= 0)
+			return target;
+		return target + (value - target) * Math.pow(precision, elapsed / duration);
+	}
+
+	public static function snapWithin(value:Float, target:Float, threshold:Float):Float
+	{
+		return Math.abs(value - target) <= threshold ? target : value;
+	}
+
+	public static function smoothApproach(value:Float, target:Float, elapsed:Float, duration:Float, threshold:Float = 0.001, precision:Float = 0.01):Float
+	{
+		return snapWithin(smoothLerpPrecision(value, target, elapsed, duration, precision), target, threshold);
+	}
+
 	/**
 	 * Wraps a float into the range `[min, max)`.
 	 * @since 6.1.2-fork

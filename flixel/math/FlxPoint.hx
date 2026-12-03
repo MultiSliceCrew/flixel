@@ -313,6 +313,16 @@ import openfl.geom.Point;
 	 * @param   x  The X-coordinate of the point in space.
 	 * @param   y  The Y-coordinate of the point in space.
 	 */
+	public function smoothLerpTo(targetX:Float, targetY:Float, elapsed:Float, duration:Float, precision:Float = 0.01):FlxPoint
+	{
+		return set(FlxMath.smoothLerpPrecision(x, targetX, elapsed, duration, precision), FlxMath.smoothLerpPrecision(y, targetY, elapsed, duration, precision));
+	}
+
+	public function decayTo(targetX:Float, targetY:Float, halfLife:Float, elapsed:Float):FlxPoint
+	{
+		return set(FlxMath.decay(x, targetX, halfLife, elapsed), FlxMath.decay(y, targetY, halfLife, elapsed));
+	}
+
 	public inline function set(x:Float = 0, y:Float = 0):FlxPoint
 	{
 		return this.set(x, y);
