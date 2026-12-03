@@ -386,6 +386,16 @@ class FlxSound extends FlxBasic
 		return this;
 	}
 	
+	public function setup(volume:Float = 1.0, looped:Bool = false, autoDestroy:Bool = false, ?onComplete:Void->Void):FlxSound
+	{
+		this.volume = volume;
+		this.looped = looped;
+		this.autoDestroy = autoDestroy;
+		this.onComplete = onComplete;
+		exists = true;
+		return this;
+	}
+
 	/**
 	 * Call this function to play the sound - also works on paused sounds.
 	 *

@@ -177,6 +177,16 @@ class SoundFrontEnd
 		return sound;
 	}
 	
+	public function create(asset:FlxSoundAsset, ?group:FlxSoundGroup, allowCache = true):FlxSound
+	{
+		return load(asset, 1.0, false, group);
+	}
+
+	public function createStreamed(assetId:String, ?group:FlxSoundGroup):FlxSound
+	{
+		return load(assetId, 1.0, false, group, false, false, true);
+	}
+
 	function loadHelper(sound:FlxSound, volume:Float, group:FlxSoundGroup, autoPlay = false):FlxSound
 	{
 		if (group == null)
