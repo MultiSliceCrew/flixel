@@ -457,6 +457,170 @@ class FlxSave implements IFlxDestroyable
 	{
 		return data == null || Reflect.fields(data).length == 0;
 	}
+
+	/**
+	 * The names of every field in `data`.
+	 * @since 6.1.2-fork
+	 */
+	public function keys():Array<String>
+	{
+		return data == null ? [] : Reflect.fields(data);
+	}
+
+	/**
+	 * Serializes `data` into the same format used on disk.
+	 * @since 6.1.2-fork
+	 */
+	public function exportData():Null<String>
+	{
+		if (data == null)
+			return null;
+		final serializer = new haxe.Serializer();
+		serializer.useCache = true;
+		serializer.serialize(data);
+		return serializer.toString();
+	}
+
+	/**
+	 * Reads data made by `exportData` into this save.
+	 * @since 6.1.2-fork
+	 */
+	public function importData(raw:String, overwrite = true, flushNow = true):Bool
+	{
+		if (data == null || raw == null || raw.length == 0)
+			return false;
+		final parsed:Dynamic = try haxe.Unserializer.run(raw) catch (_:Dynamic) null;
+		if (parsed == null || Type.typeof(parsed) != TObject)
+			return false;
+		if (overwrite)
+			for (field in Reflect.fields(data))
+				if (!Reflect.hasField(parsed, field))
+					Reflect.deleteField(data, field);
+		for (field in Reflect.fields(parsed))
+			if (overwrite || !Reflect.hasField(data, field))
+				Reflect.setField(data, field, Reflect.field(parsed, field));
+		return flushNow ? flush() : true;
+	}
+
+	/**
+	 * Deep copies `data`, so it can be changed without touching the save.
+	 * @since 6.1.2-fork
+	 */
+	public function snapshot():Dynamic
+	{
+		final raw = exportData();
+		return raw == null ? {} : haxe.Unserializer.run(raw);
+	}
+
+	/**
+	 * The size of the serialized data in bytes.
+	 * @since 6.1.2-fork
+	 */
+	public function byteSize():Int
+	{
+		final raw = exportData();
+		return raw == null ? 0 : haxe.io.Bytes.ofString(raw).length;
+	}
+
+	#if sys
+	/**
+	 * The file the save is written to, or null when unbound.
+	 * @since 6.1.2-fork
+	 */
+	public var filePath(get, never):Null<String>;
+
+	@:access(openfl.net.SharedObject)
+	function get_filePath():Null<String>
+	{
+		if (_sharedObject == null)
+			return null;
+		#if (android || ios)
+		return SharedObject.__getPath(_sharedObject.__localPath, _sharedObject.__name);
+		#else
+		return FlxSharedObject.getPath(_sharedObject.__localPath, _sharedObject.__name);
+		#end
+	}
+
+	/**
+	 * Writes the serialized data to `file`.
+	 * @since 6.1.2-fork
+	 */
+	public function backup(file:String):Bool
+	{
+		final raw = exportData();
+		if (raw == null)
+			return false;
+		try
+		{
+			final directory = haxe.io.Path.directory(file);
+			if (directory.length > 0 && !sys.FileSystem.exists(directory))
+				sys.FileSystem.createDirectory(directory);
+			final temp = file + ".tmp";
+			sys.io.File.saveContent(temp, raw);
+			if (sys.FileSystem.exists(file))
+				sys.FileSystem.deleteFile(file);
+			sys.FileSystem.rename(temp, file);
+			return true;
+		}
+		catch (_:Dynamic)
+		{
+			return false;
+		}
+	}
+
+	/**
+	 * Reads a file made by `backup` into this save.
+	 * @since 6.1.2-fork
+	 */
+	public function restore(file:String, overwrite = true, flushNow = true):Bool
+	{
+		if (!sys.FileSystem.exists(file))
+			return false;
+		final raw = try sys.io.File.getContent(file) catch (_:Dynamic) null;
+		return raw != null && importData(raw, overwrite, flushNow);
+	}
+
+	/**
+	 * Keeps the newest `keep` backups of this save inside `directory`, named `<name>-<time>.sav`.
+	 * @return The path of the new backup, or null when it failed.
+	 * @since 6.1.2-fork
+	 */
+	public function rotateBackup(directory:String, keep = 5):Null<String>
+	{
+		final prefix = (name ?? "save") + "-";
+		final file = haxe.io.Path.join([directory, prefix + DateTools.format(Date.now(), "%Y%m%d-%H%M%S") + ".sav"]);
+		if (!backup(file))
+			return null;
+		final existing = listBackups(directory);
+		while (existing.length > Math.max(1, keep))
+		{
+			try
+			{
+				sys.FileSystem.deleteFile(existing.shift());
+			}
+			catch (_:Dynamic) {}
+		}
+		return file;
+	}
+
+	/**
+	 * Lists the backups of this save in `directory`, oldest first.
+	 * @since 6.1.2-fork
+	 */
+	public function listBackups(directory:String):Array<String>
+	{
+		final prefix = (name ?? "save") + "-";
+		if (!sys.FileSystem.exists(directory) || !sys.FileSystem.isDirectory(directory))
+			return [];
+		final result = [
+			for (entry in sys.FileSystem.readDirectory(directory))
+				if (StringTools.startsWith(entry, prefix) && StringTools.endsWith(entry, ".sav"))
+					haxe.io.Path.join([directory, entry])
+		];
+		result.sort((a, b) -> a < b ? -1 : (a > b ? 1 : 0));
+		return result;
+	}
+	#end
 }
 
 /**
