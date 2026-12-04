@@ -279,6 +279,14 @@ class FlxGraphic implements IFlxDestroyable
 	/**
 	 * Width of the cached `BitmapData`.
 	 */
+	public static var downscaleOversized:Bool = true;
+
+	public var textureScaleX(default, null):Float = 1;
+
+	public var textureScaleY(default, null):Float = 1;
+
+	public var downscaled(get, never):Bool;
+
 	public var width(default, null):Int = 0;
 	
 	/**
@@ -626,6 +634,30 @@ class FlxGraphic implements IFlxDestroyable
 		return FlxAtlasFrames.findFrame(this, null);
 	}
 	
+	function get_downscaled():Bool
+	{
+		return textureScaleX != 1 || textureScaleY != 1;
+	}
+	
+	static function fitBitmap(source:BitmapData, max:Int):Null<BitmapData>
+	{
+		var scale:Float = Math.min(max / source.width, max / source.height);
+		var targetWidth:Int = Std.int(Math.max(1, Math.min(max, Math.floor(source.width * scale))));
+		var targetHeight:Int = Std.int(Math.max(1, Math.min(max, Math.floor(source.height * scale))));
+		try
+		{
+			var result:BitmapData = new BitmapData(targetWidth, targetHeight, true, 0);
+			var matrix:openfl.geom.Matrix = new openfl.geom.Matrix();
+			matrix.scale(targetWidth / source.width, targetHeight / source.height);
+			result.draw(source, matrix, null, null, null, true);
+			return result;
+		}
+		catch (e:Dynamic)
+		{
+			return null;
+		}
+	}
+	
 	function set_bitmap(value:BitmapData):BitmapData
 	{
 		if (value != null)
@@ -633,12 +665,22 @@ class FlxGraphic implements IFlxDestroyable
 			bitmap = value;
 			width = bitmap.width;
 			height = bitmap.height;
+			textureScaleX = 1;
+			textureScaleY = 1;
 			
 			#if FLX_OPENGL_AVAILABLE
 			var max:Int = FlxG.bitmap.maxTextureSize;
-			if (max > 0)
+			if (max > 0 && (width > max || height > max))
 			{
-				if (width > max || height > max)
+				var scaled:BitmapData = downscaleOversized && FlxG.renderTile ? fitBitmap(value, max) : null;
+				if (scaled != null)
+				{
+					bitmap = scaled;
+					textureScaleX = scaled.width / width;
+					textureScaleY = scaled.height / height;
+					FlxG.log.notice('Graphic "$key" (${width}x${height}) is larger than the maximum texture size ($max), it was scaled to ${scaled.width}x${scaled.height}.');
+				}
+				else
 					FlxG.log.warn('Graphic dimensions (${width}x${height}) exceed the maximum allowed size (${max}x${max}), which may cause rendering issues.');
 			}
 			#end

@@ -57,17 +57,36 @@ class FlxDrawQuadsItem extends FlxDrawBaseItem<FlxDrawQuadsItem>
 	override public function addQuad(frame:FlxFrame, matrix:FlxMatrix, ?transform:ColorTransform):Void
 	{
 		var rect = frame.frame;
-		rects.push(rect.x);
-		rects.push(rect.y);
-		rects.push(rect.width);
-		rects.push(rect.height);
-		
-		transforms.push(matrix.a);
-		transforms.push(matrix.b);
-		transforms.push(matrix.c);
-		transforms.push(matrix.d);
-		transforms.push(matrix.tx);
-		transforms.push(matrix.ty);
+		var scaleX:Float = graphics != null ? graphics.textureScaleX : 1;
+		var scaleY:Float = graphics != null ? graphics.textureScaleY : 1;
+		if (scaleX != 1 || scaleY != 1)
+		{
+			rects.push(rect.x * scaleX);
+			rects.push(rect.y * scaleY);
+			rects.push(rect.width * scaleX);
+			rects.push(rect.height * scaleY);
+			
+			transforms.push(matrix.a / scaleX);
+			transforms.push(matrix.b / scaleX);
+			transforms.push(matrix.c / scaleY);
+			transforms.push(matrix.d / scaleY);
+			transforms.push(matrix.tx);
+			transforms.push(matrix.ty);
+		}
+		else
+		{
+			rects.push(rect.x);
+			rects.push(rect.y);
+			rects.push(rect.width);
+			rects.push(rect.height);
+			
+			transforms.push(matrix.a);
+			transforms.push(matrix.b);
+			transforms.push(matrix.c);
+			transforms.push(matrix.d);
+			transforms.push(matrix.tx);
+			transforms.push(matrix.ty);
+		}
 		
 		var alphaMultiplier = transform != null ? transform.alphaMultiplier : 1.0;
 		for (i in 0...VERTICES_PER_QUAD)
