@@ -387,6 +387,100 @@ class FlxTypedGroup<T:FlxBasic> extends FlxBasic implements IFlxGroupable<T>
 		return basic;
 	}
 	
+	public inline function indexOf(object:T):Int
+	{
+		return members.indexOf(object);
+	}
+
+	public inline function contains(object:T):Bool
+	{
+		return object != null && members.indexOf(object) >= 0;
+	}
+
+	public function addAll(objects:Array<T>):Array<T>
+	{
+		if (objects != null)
+		{
+			for (object in objects)
+				add(object);
+		}
+		return objects;
+	}
+
+	public function removeAll(objects:Array<T>, splice = false):Array<T>
+	{
+		if (objects != null)
+		{
+			for (object in objects)
+				remove(object, splice);
+		}
+		return objects;
+	}
+
+	public function moveMember(object:T, position:Int):T
+	{
+		var index:Int = members.indexOf(object);
+		if (object == null || index < 0)
+			return object;
+		members.splice(index, 1);
+		if (position < 0)
+			position = 0;
+		if (position > members.length)
+			position = members.length;
+		members.insert(position, object);
+		return object;
+	}
+
+	public inline function moveToFront(object:T):T
+	{
+		return moveMember(object, members.length - 1);
+	}
+
+	public inline function moveToBack(object:T):T
+	{
+		return moveMember(object, 0);
+	}
+
+	public function insertBefore(target:T, object:T):T
+	{
+		return insertNear(target, object, 0);
+	}
+
+	public function insertAfter(target:T, object:T):T
+	{
+		return insertNear(target, object, 1);
+	}
+
+	function insertNear(target:T, object:T, offset:Int):T
+	{
+		if (object == null || object == target)
+			return object;
+		var targetIndex:Int = target == null ? -1 : members.indexOf(target);
+		if (targetIndex < 0)
+			return contains(object) ? object : add(object);
+		var current:Int = members.indexOf(object);
+		if (current >= 0)
+		{
+			members.splice(current, 1);
+			if (current < targetIndex)
+				targetIndex--;
+			members.insert(targetIndex + offset, object);
+			return object;
+		}
+		return insert(targetIndex + offset, object);
+	}
+
+	public function swap(first:T, second:T):Bool
+	{
+		var a:Int = members.indexOf(first);
+		var b:Int = members.indexOf(second);
+		if (a < 0 || b < 0 || a == b)
+			return false;
+		members[a] = second;
+		members[b] = first;
+		return true;
+	}
+
 	/**
 	 * Replaces an existing `FlxBasic` with a new one.
 	 * Does not do anything and returns `null` if the old object is not part of the group.

@@ -1249,6 +1249,11 @@ class FlxObject extends FlxBasic
 		return this;
 	}
 	
+	public function isInside(left:Float, top:Float, right:Float, bottom:Float):Bool
+	{
+		return x >= left && y >= top && x + width <= right && y + height <= bottom;
+	}
+
 	/**
 	 * Centers this object on another object along the given axes.
 	 * @since 6.1.2-fork
