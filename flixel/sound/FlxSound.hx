@@ -196,18 +196,66 @@ class FlxSound extends FlxBasic
 		autoDestroy = false;
 	}
 	
-	public function addFilter(filter:AudioFilter)
+	public var filters(get, never):Array<AudioFilter>;
+
+	var _filters:Array<AudioFilter> = [];
+
+	public function addFilter(filter:AudioFilter):Bool
 	{
-		if (_source != null)
-			_source.addFilter(filter);
+		if (filter == null || _filters.contains(filter))
+			return false;
+
+		_filters.push(filter);
+
+		if (_source != null && !_source.addFilter(filter))
+		{
+			_filters.remove(filter);
+			return false;
+		}
+
+		return true;
 	}
-	
+
 	public function removeFilter(filter:AudioFilter):Void
 	{
+		if (filter == null || !_filters.remove(filter))
+			return;
+
 		if (_source != null)
 			_source.removeFilter(filter);
 	}
-	
+
+	public function hasFilter(filter:AudioFilter):Bool
+	{
+		return _filters.contains(filter);
+	}
+
+	public function clearFilters(dispose:Bool = false):Void
+	{
+		for (filter in _filters.copy())
+		{
+			removeFilter(filter);
+
+			if (dispose)
+				filter.dispose();
+		}
+	}
+
+	function get_filters():Array<AudioFilter>
+	{
+		return _filters.copy();
+	}
+
+	function applyFilters():Void
+	{
+		if (_source == null)
+			return;
+
+		for (filter in _filters.copy())
+			if (!_source.addFilter(filter))
+				_filters.remove(filter);
+	}
+
 	override public function destroy():Void
 	{
 		// Prevents double destroy
@@ -357,6 +405,7 @@ class FlxSound extends FlxBasic
 			_source = new AudioSource(_sound.__buffer);
 			_source.loop = Looped;
 			_source.onComplete.add(stopped);
+			applyFilters();
 		}
 		
 		pitch = 1;
