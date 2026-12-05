@@ -669,8 +669,21 @@ class FlxGraphic implements IFlxDestroyable
 			textureScaleY = 1;
 			
 			#if FLX_OPENGL_AVAILABLE
+			if (value.sourceWidth > 0 && value.sourceHeight > 0 && (value.sourceWidth != value.width || value.sourceHeight != value.height))
+			{
+				width = value.sourceWidth;
+				height = value.sourceHeight;
+				textureScaleX = value.width / width;
+				textureScaleY = value.height / height;
+				return value;
+			}
+			
 			var max:Int = FlxG.bitmap.maxTextureSize;
-			if (max > 0 && (width > max || height > max))
+			if (max > 0 && (width > max || height > max) && !value.readable)
+			{
+				FlxG.log.warn('Graphic "$key" (${width}x${height}) is larger than the maximum texture size ($max) and has no pixels left to scale, load it through openfl.utils.Assets so it is fitted on load.');
+			}
+			else if (max > 0 && (width > max || height > max))
 			{
 				var scaled:BitmapData = downscaleOversized && FlxG.renderTile ? fitBitmap(value, max) : null;
 				if (scaled != null)

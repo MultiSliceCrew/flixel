@@ -351,6 +351,58 @@ class BitmapFrontEnd
 		}
 	}
 	
+	public function graphics():Array<FlxGraphic>
+	{
+		return [for (graphic in _cache) if (graphic != null) graphic];
+	}
+	
+	public function textureMemory():Float
+	{
+		var total:Float = 0;
+		for (graphic in graphics())
+		{
+			if (graphic != null && graphic.bitmap != null)
+				total += graphic.bitmap.width * graphic.bitmap.height * 4.0;
+		}
+		return total;
+	}
+	
+	public function largest(count:Int = 5):Array<FlxGraphic>
+	{
+		var list:Array<FlxGraphic> = [for (graphic in graphics()) if (graphic.bitmap != null) graphic];
+		list.sort((a, b) -> Std.int(b.bitmap.width * b.bitmap.height - a.bitmap.width * a.bitmap.height));
+		return list.slice(0, count);
+	}
+	
+	public function downscaledGraphics():Array<FlxGraphic>
+	{
+		return [for (graphic in graphics()) if (graphic.downscaled) graphic];
+	}
+	
+	public function memoryReport(count:Int = 5):String
+	{
+		var lines:Array<String> = ['graphics: ${graphics().length}, texture memory: ${formatBytes(textureMemory())}, downscaled: ${downscaledGraphics().length}'];
+		for (graphic in largest(count))
+		{
+			lines.push('${graphic.key}: ${graphic.width}x${graphic.height}'
+				+ (graphic.downscaled ? ' (texture ${graphic.bitmap.width}x${graphic.bitmap.height})' : '')
+				+ ' ${formatBytes(graphic.bitmap.width * graphic.bitmap.height * 4.0)}, used ${graphic.useCount}');
+		}
+		return lines.join('\n');
+	}
+	
+	static function formatBytes(bytes:Float):String
+	{
+		var units:Array<String> = ['B', 'KB', 'MB', 'GB'];
+		var unit:Int = 0;
+		while (bytes >= 1024 && unit < units.length - 1)
+		{
+			bytes /= 1024;
+			unit++;
+		}
+		return '${Math.round(bytes * 100) / 100} ${units[unit]}';
+	}
+	
 	#if FLX_OPENGL_AVAILABLE
 	static var _maxTextureSize = -1;
 	
