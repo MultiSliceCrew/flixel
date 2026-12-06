@@ -432,6 +432,12 @@ class FlxSprite extends FlxObject
 	{
 		super.destroy();
 
+		if (_flashTween != null)
+		{
+			_flashTween.cancel();
+			_flashTween = null;
+		}
+
 		animation = FlxDestroyUtil.destroy(animation);
 
 		offset = FlxDestroyUtil.put(offset);
@@ -749,6 +755,63 @@ class FlxSprite extends FlxObject
 		if (updateHitbox)
 			this.updateHitbox();
 		return factor;
+	}
+	
+		var _flashTween:Null<flixel.tweens.FlxTween> = null;
+	
+	public var flashing(get, never):Bool;
+	
+	inline function get_flashing():Bool
+	{
+		return _flashTween != null;
+	}
+	
+	public function flashColor(flash:FlxColor = FlxColor.WHITE, duration:Float = 0.2, strength:Float = 1.0, ?ease:Float->Float):Void
+	{
+		stopFlash();
+		strength = FlxMath.bound(strength, 0, 1);
+		applyFlash(flash, strength);
+		if (duration <= 0)
+		{
+			updateColorTransform();
+			return;
+		}
+		_flashTween = flixel.tweens.FlxTween.num(strength, 0, duration, {
+			ease: ease,
+			onComplete: _ ->
+			{
+				_flashTween = null;
+				if (colorTransform != null)
+				{
+					colorTransform.redOffset = colorTransform.greenOffset = colorTransform.blueOffset = 0;
+					updateColorTransform();
+				}
+			}
+		}, value -> if (colorTransform != null) applyFlash(flash, value));
+	}
+	
+	public function stopFlash():Void
+	{
+		if (_flashTween == null)
+			return;
+		_flashTween.cancel();
+		_flashTween = null;
+		if (colorTransform != null)
+		{
+			colorTransform.redOffset = colorTransform.greenOffset = colorTransform.blueOffset = 0;
+			updateColorTransform();
+		}
+	}
+	
+	function applyFlash(flash:FlxColor, amount:Float):Void
+	{
+		final keep:Float = 1 - amount;
+		colorTransform.setMultipliers(color.redFloat * keep, color.greenFloat * keep, color.blueFloat * keep, alpha);
+		colorTransform.redOffset = flash.red * amount;
+		colorTransform.greenOffset = flash.green * amount;
+		colorTransform.blueOffset = flash.blue * amount;
+		useColorTransform = true;
+		dirty = true;
 	}
 	
 	/**
