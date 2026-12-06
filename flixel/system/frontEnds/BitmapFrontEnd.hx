@@ -284,7 +284,11 @@ class BitmapFrontEnd
 	 */
 	public function findKeys(predicate:(String, FlxGraphic) -> Bool):Array<String>
 	{
-		return [for (key => graphic in _cache) if (graphic != null && predicate(key, graphic)) key];
+		var result:Array<String> = [];
+		for (graphic in graphics())
+			if (graphic != null && graphic.key != null && predicate(graphic.key, graphic))
+				result.push(graphic.key);
+		return result;
 	}
 	
 	/**
@@ -297,7 +301,9 @@ class BitmapFrontEnd
 		var removed:Int = 0;
 		for (key in findKeys(predicate))
 		{
-			var graphic:FlxGraphic = _cache.get(key);
+			var graphic:Null<FlxGraphic> = get(key);
+			if (graphic == null)
+				continue;
 			if (!force && (graphic.persist || graphic.useCount > 0))
 				continue;
 			removeByKey(key);
