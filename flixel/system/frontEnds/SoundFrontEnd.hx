@@ -105,6 +105,91 @@ class SoundFrontEnd
 	 */
 	public var volume(default, set):Float = 1;
 	
+		public var ducked(default, null):Bool = false;
+	
+	var _duckTween:Null<flixel.tweens.FlxTween> = null;
+	
+	var _duckRestore:Float = 1;
+	
+	var _duckSound:Null<FlxSound> = null;
+	
+	public function duckMusic(volume = 0.3, duration = 0.25):Void
+	{
+		if (music == null)
+			return;
+		if (!ducked || _duckSound != music)
+		{
+			_duckRestore = music.volume;
+			_duckSound = music;
+		}
+		ducked = true;
+		tweenDuck(music, _duckRestore * volume, duration);
+	}
+	
+	public function unduckMusic(duration = 0.4):Void
+	{
+		if (!ducked)
+			return;
+		ducked = false;
+		final target = _duckSound;
+		_duckSound = null;
+		if (target == null || !target.exists)
+			return;
+		tweenDuck(target, _duckRestore, duration);
+	}
+	
+	function tweenDuck(sound:FlxSound, volume:Float, duration:Float):Void
+	{
+		if (_duckTween != null)
+			_duckTween.cancel();
+		_duckTween = null;
+		if (duration <= 0)
+		{
+			sound.volume = volume;
+			return;
+		}
+		_duckTween = flixel.tweens.FlxTween.num(sound.volume, volume, duration, {onComplete: _ -> _duckTween = null}, value -> if (sound.exists) sound.volume = value);
+	}
+	
+	public function crossFadeMusic(embeddedMusic:FlxSoundAsset, duration = 1.0, volume = 1.0, looped = true, stream:Bool = true, ?group:FlxSoundGroup):FlxSound
+	{
+		if (group == null)
+			group = defaultMusicGroup;
+		final old:Null<FlxSound> = music;
+		if (ducked)
+		{
+			ducked = false;
+			_duckSound = null;
+			if (_duckTween != null)
+				_duckTween.cancel();
+			_duckTween = null;
+		}
+		final next = new FlxSound();
+		next.loadAudio(embeddedMusic, stream, looped, false);
+		next.persist = true;
+		group.add(next);
+		next.volume = duration > 0 ? 0 : volume;
+		next.play();
+		music = next;
+		if (duration > 0)
+			next.fadeIn(duration, 0, volume);
+		if (old != null && old != next)
+		{
+			if (duration > 0 && old.playing)
+				old.fadeOut(duration, 0, _ ->
+				{
+					old.stop();
+					old.destroy();
+				});
+			else
+			{
+				old.stop();
+				old.destroy();
+			}
+		}
+		return next;
+	}
+	
 	/**
 	 * Set up and play a looping background soundtrack.
 	 *
