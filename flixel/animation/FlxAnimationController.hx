@@ -180,6 +180,8 @@ class FlxAnimationController implements IFlxDestroyable
 		
 		destroyAnimations();
 		_animations = null;
+		_frameEvents = null;
+		_queue = [];
 		callback = null;
 		finishCallback = null;
 		_sprite = null;
@@ -580,6 +582,9 @@ class FlxAnimationController implements IFlxDestroyable
 	 */
 	public function play(animName:String, force = false, reversed = false, frame = 0):Void
 	{
+		if (!_playingFromQueue && _queue.length > 0)
+			_queue = [];
+		
 		if (animName == null)
 		{
 			if (_curAnim != null)
@@ -712,6 +717,136 @@ class FlxAnimationController implements IFlxDestroyable
 		}
 		
 		onFrameChange.dispatch(name, number, frameIndex);
+		
+		if (_frameEvents != null && name != null)
+		{
+			final events = _frameEvents.get(name);
+			if (events != null)
+			{
+				final list = events.get(number);
+				if (list != null)
+					for (event in list.copy())
+						event();
+			}
+		}
+	}
+	
+	var _frameEvents:Null<Map<String, Map<Int, Array<Void->Void>>>> = null;
+	
+	var _queue:Array<{name:String, force:Bool, reversed:Bool}> = [];
+	
+	var _playingFromQueue:Bool = false;
+	
+	public function addFrameEvent(animName:String, frameNumber:Int, event:Void->Void):Void
+	{
+		if (animName == null || event == null)
+			return;
+		if (frameNumber < 0)
+		{
+			final anim = _animations.get(animName);
+			if (anim == null)
+				return;
+			frameNumber = anim.numFrames + frameNumber;
+			if (frameNumber < 0)
+				return;
+		}
+		if (_frameEvents == null)
+			_frameEvents = new Map();
+		var events = _frameEvents.get(animName);
+		if (events == null)
+		{
+			events = new Map();
+			_frameEvents.set(animName, events);
+		}
+		var list = events.get(frameNumber);
+		if (list == null)
+		{
+			list = [];
+			events.set(frameNumber, list);
+		}
+		list.push(event);
+	}
+	
+	public function removeFrameEvents(?animName:String, ?frameNumber:Int, ?event:Void->Void):Void
+	{
+		if (_frameEvents == null)
+			return;
+		if (animName == null)
+		{
+			_frameEvents = null;
+			return;
+		}
+		final events = _frameEvents.get(animName);
+		if (events == null)
+			return;
+		if (frameNumber == null)
+		{
+			_frameEvents.remove(animName);
+			return;
+		}
+		if (event == null)
+		{
+			events.remove(frameNumber);
+			return;
+		}
+		final list = events.get(frameNumber);
+		if (list != null)
+			list.remove(event);
+	}
+	
+	public function hasFrameEvents(animName:String):Bool
+	{
+		return _frameEvents != null && _frameEvents.exists(animName);
+	}
+	
+	public function queue(animName:String, force = true, reversed = false):Void
+	{
+		if (animName == null || !_animations.exists(animName))
+			return;
+		if (_curAnim == null || _curAnim.finished)
+		{
+			playQueued(animName, force, reversed);
+			return;
+		}
+		_queue.push({name: animName, force: force, reversed: reversed});
+	}
+	
+	public function playThen(first:String, next:String, force = false):Void
+	{
+		play(first, force);
+		queue(next);
+	}
+	
+	public function clearQueue():Void
+	{
+		_queue = [];
+	}
+	
+	public var queued(get, never):Array<String>;
+	
+	function get_queued():Array<String>
+	{
+		return [for (entry in _queue) entry.name];
+	}
+	
+	function playQueued(name:String, force:Bool, reversed:Bool):Void
+	{
+		_playingFromQueue = true;
+		play(name, force, reversed);
+		_playingFromQueue = false;
+	}
+	
+	function playNextQueued():Void
+	{
+		while (_queue.length > 0)
+		{
+			final next = _queue.shift();
+			if (_animations.exists(next.name))
+			{
+				playQueued(next.name, next.force, next.reversed);
+				return;
+			}
+		}
 	}
 	
 	@:allow(flixel.animation)
@@ -724,6 +859,9 @@ class FlxAnimationController implements IFlxDestroyable
 		}
 		
 		onFinish.dispatch(name);
+		
+		if (_queue.length > 0 && (_curAnim == null || _curAnim.finished))
+			playNextQueued();
 	}
 	
 	@:allow(flixel.animation)
