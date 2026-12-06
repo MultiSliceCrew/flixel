@@ -2797,6 +2797,79 @@ class FlxCamera extends FlxBasic
 	@:noCompletion
 	override function set_cameras(value:Array<FlxCamera>):Array<FlxCamera>
 		throw "don't reference camera.cameras";
+
+	/**
+	 * Converts a point on this camera's view, in game pixels, to a world position.
+	 */
+	public function screenToWorld(screenX:Float, screenY:Float, ?result:FlxPoint):FlxPoint
+	{
+		if (result == null)
+			result = FlxPoint.get();
+		var currentZoom:Float = zoom == 0 ? 1 : zoom;
+		return result.set(scroll.x + viewMarginLeft + (screenX - x) / currentZoom, scroll.y + viewMarginTop + (screenY - y) / currentZoom);
+	}
+
+	/**
+	 * Converts a world position to a point on this camera's view, in game pixels.
+	 */
+	public function worldToScreen(worldX:Float, worldY:Float, ?result:FlxPoint):FlxPoint
+	{
+		if (result == null)
+			result = FlxPoint.get();
+		var currentZoom:Float = zoom == 0 ? 1 : zoom;
+		return result.set(x + (worldX - scroll.x - viewMarginLeft) * currentZoom, y + (worldY - scroll.y - viewMarginTop) * currentZoom);
+	}
+
+	/**
+	 * Changes the zoom while keeping the world point under a screen point in the same place, like pinch zooming.
+	 */
+	public function zoomAt(screenX:Float, screenY:Float, newZoom:Float):Void
+	{
+		if (newZoom <= 0)
+			return;
+		var anchor:FlxPoint = screenToWorld(screenX, screenY);
+		zoom = newZoom;
+		var currentZoom:Float = zoom == 0 ? 1 : zoom;
+		scroll.x = anchor.x - viewMarginLeft - (screenX - x) / currentZoom;
+		scroll.y = anchor.y - viewMarginTop - (screenY - y) / currentZoom;
+		anchor.put();
+	}
+
+	/**
+	 * Zooms and scrolls so every given object is visible.
+	 * @param   padding  Space to keep around the objects, in game pixels.
+	 * @param   apply    Whether to change the camera, or only return the zoom that would be used.
+	 * @return  The zoom that fits the objects.
+	 */
+	public function fitObjects(objects:Array<FlxObject>, padding:Float = 0, minZoom:Float = 0.05, maxZoom:Float = 10, apply:Bool = true):Float
+	{
+		var left:Float = Math.POSITIVE_INFINITY;
+		var top:Float = Math.POSITIVE_INFINITY;
+		var right:Float = Math.NEGATIVE_INFINITY;
+		var bottom:Float = Math.NEGATIVE_INFINITY;
+		for (object in objects)
+		{
+			if (object == null || !object.exists)
+				continue;
+			left = Math.min(left, object.x);
+			top = Math.min(top, object.y);
+			right = Math.max(right, object.x + object.width);
+			bottom = Math.max(bottom, object.y + object.height);
+		}
+		if (left > right || top > bottom)
+			return zoom;
+		var areaWidth:Float = Math.max(1, width - padding * 2);
+		var areaHeight:Float = Math.max(1, height - padding * 2);
+		var fitted:Float = Math.min(areaWidth / Math.max(1, right - left), areaHeight / Math.max(1, bottom - top));
+		fitted = Math.max(minZoom, Math.min(maxZoom, fitted));
+		if (apply)
+		{
+			zoom = fitted;
+			focusOn(FlxPoint.weak((left + right) / 2, (top + bottom) / 2));
+		}
+		return fitted;
+	}
+
 }
 
 enum FlxCameraFollowStyle

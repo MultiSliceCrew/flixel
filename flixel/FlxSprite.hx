@@ -731,6 +731,51 @@ class FlxSprite extends FlxObject
 	 * @param   width    How wide the graphic should be. If `<= 0`, and `height` is set, the aspect ratio will be kept.
 	 * @param   height   How high the graphic should be. If `<= 0`, and `width` is set, the aspect ratio will be kept.
 	 */
+	/**
+	 * Scales the sprite so its frame fits inside the given size, keeping its aspect ratio.
+	 * @param   allowUpscale  Whether a smaller sprite may grow to fill the size.
+	 * @return  The scale that was applied.
+	 */
+	public function scaleToFit(maxWidth:Float, maxHeight:Float, allowUpscale:Bool = false, updateHitbox:Bool = true):Float
+	{
+		if (frameWidth <= 0 || frameHeight <= 0)
+			return scale.x;
+		var factor:Float = Math.min(maxWidth > 0 ? maxWidth / frameWidth : Math.POSITIVE_INFINITY, maxHeight > 0 ? maxHeight / frameHeight : Math.POSITIVE_INFINITY);
+		if (!Math.isFinite(factor))
+			return scale.x;
+		if (!allowUpscale && factor > 1)
+			factor = 1;
+		scale.set(factor, factor);
+		if (updateHitbox)
+			this.updateHitbox();
+		return factor;
+	}
+	
+	/**
+	 * Scales the sprite so its frame covers the whole given size, keeping its aspect ratio.
+	 * @return  The scale that was applied.
+	 */
+	public function scaleToCover(width:Float, height:Float, updateHitbox:Bool = true):Float
+	{
+		if (frameWidth <= 0 || frameHeight <= 0)
+			return scale.x;
+		var factor:Float = Math.max(width / frameWidth, height / frameHeight);
+		scale.set(factor, factor);
+		if (updateHitbox)
+			this.updateHitbox();
+		return factor;
+	}
+	
+	/**
+	 * The on-screen size of the current frame with the scale applied.
+	 */
+	public function scaledFrameSize(?result:FlxPoint):FlxPoint
+	{
+		if (result == null)
+			result = FlxPoint.get();
+		return result.set(Math.abs(frameWidth * scale.x), Math.abs(frameHeight * scale.y));
+	}
+	
 	public function setGraphicSize(width = 0.0, height = 0.0):Void
 	{
 		if (width <= 0 && height <= 0)

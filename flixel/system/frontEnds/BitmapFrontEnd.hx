@@ -279,6 +279,59 @@ class BitmapFrontEnd
 		}
 	}
 	
+	/**
+	 * Finds the keys of cached graphics that match a condition.
+	 */
+	public function findKeys(predicate:(String, FlxGraphic) -> Bool):Array<String>
+	{
+		return [for (key => graphic in _cache) if (graphic != null && predicate(key, graphic)) key];
+	}
+	
+	/**
+	 * Removes and destroys every cached graphic that matches a condition.
+	 * @param   force  Also removes graphics that persist or are still used.
+	 * @return  How many graphics were removed.
+	 */
+	public function removeWhere(predicate:(String, FlxGraphic) -> Bool, force:Bool = false):Int
+	{
+		var removed:Int = 0;
+		for (key in findKeys(predicate))
+		{
+			var graphic:FlxGraphic = _cache.get(key);
+			if (!force && (graphic.persist || graphic.useCount > 0))
+				continue;
+			removeByKey(key);
+			removed++;
+		}
+		return removed;
+	}
+	
+	/**
+	 * Removes cached graphics whose key ends with the given path, ignoring case and slashes,
+	 * for example after a file changed on disk.
+	 */
+	public function removeByPath(path:String, force:Bool = false):Int
+	{
+		var target:String = normalizePath(path);
+		if (target.length == 0)
+			return 0;
+		return removeWhere((key, _) -> {
+			var normalized:String = normalizePath(key);
+			normalized == target || StringTools.endsWith(normalized, '/' + target);
+		}, force);
+	}
+	
+	static function normalizePath(path:String):String
+	{
+		var result:String = StringTools.replace(path, '\\', '/').toLowerCase();
+		var colon:Int = result.indexOf(':');
+		if (colon >= 0 && colon < 16 && result.indexOf('/') > colon)
+			result = result.substr(colon + 1);
+		while (StringTools.startsWith(result, './') || StringTools.startsWith(result, '/'))
+			result = result.substr(result.charAt(0) == '/' ? 1 : 2);
+		return result;
+	}
+	
 	public function removeIfNoUse(graphic:FlxGraphic):Void
 	{
 		if (graphic != null && graphic.useCount == 0 && !graphic.persist)
