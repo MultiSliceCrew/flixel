@@ -310,6 +310,22 @@ class FlxTween implements IFlxDestroyable
 		return globalManager.jumpTo(object, endX, apexY, endY, duration, options);
 	}
 	
+	public static function punch(sprite:FlxSprite, amount:Float = 0.25, duration:Float = 0.35, ?options:TweenOptions):NumTween
+	{
+		return globalManager.punch(sprite, amount, duration, options);
+	}
+
+	public static function pulse(sprite:FlxSprite, minAlpha:Float = 0.4, maxAlpha:Float = 1, period:Float = 0.8, ?options:TweenOptions):VarTween
+	{
+		return globalManager.pulse(sprite, minAlpha, maxAlpha, period, options);
+	}
+
+	public static function flyTo(sprite:FlxSprite, toX:Float, toY:Float, duration:Float = 0.6, endScale:Float = 0.2, arcHeight:Float = 120, endAlpha:Float = 1,
+			?options:TweenOptions):NumTween
+	{
+		return globalManager.flyTo(sprite, toX, toY, duration, endScale, arcHeight, endAlpha, options);
+	}
+
 	/**
 	 * Tweens numeric value which represents angle. Shorthand for creating a AngleTween object, starting it and adding it to the TweenManager.
 	 *
@@ -1217,6 +1233,80 @@ class FlxTweenManager extends FlxBasic
 		return add(tween);
 	}
 	
+	static final punchBases:haxe.ds.ObjectMap<FlxSprite, Array<Float>> = new haxe.ds.ObjectMap();
+
+	public function punch(sprite:FlxSprite, amount:Float = 0.25, duration:Float = 0.35, ?options:TweenOptions):NumTween
+	{
+		var base:Null<Array<Float>> = punchBases.get(sprite);
+		if (base == null)
+		{
+			base = [sprite.scale.x, sprite.scale.y];
+			punchBases.set(sprite, base);
+		}
+		final baseX:Float = base[0];
+		final baseY:Float = base[1];
+		final settings:TweenOptions = options ?? {};
+		if (settings.owner == null)
+			settings.owner = sprite;
+		final userComplete = settings.onComplete;
+		settings.onComplete = function(tween:FlxTween)
+		{
+			punchBases.remove(sprite);
+			if (!sprite.destroyed)
+				sprite.scale.set(baseX, baseY);
+			if (userComplete != null)
+				userComplete(tween);
+		};
+		return num(0, 1, duration, settings, function(t:Float)
+		{
+			if (sprite.destroyed)
+				return;
+			final factor:Float = 1 + amount * Math.sin(t * Math.PI * 2.5) * (1 - t);
+			sprite.scale.set(baseX * factor, baseY * factor);
+		});
+	}
+
+	public function pulse(sprite:FlxSprite, minAlpha:Float = 0.4, maxAlpha:Float = 1, period:Float = 0.8, ?options:TweenOptions):VarTween
+	{
+		final settings:TweenOptions = options ?? {};
+		if (settings.owner == null)
+			settings.owner = sprite;
+		if (settings.type == null)
+			settings.type = FlxTweenType.PINGPONG;
+		if (settings.ease == null)
+			settings.ease = flixel.tweens.FlxEase.sineInOut;
+		sprite.alpha = maxAlpha;
+		return tween(sprite, {alpha: minAlpha}, period / 2, settings);
+	}
+
+	public function flyTo(sprite:FlxSprite, toX:Float, toY:Float, duration:Float = 0.6, endScale:Float = 0.2, arcHeight:Float = 120, endAlpha:Float = 1,
+			?options:TweenOptions):NumTween
+	{
+		final fromX:Float = sprite.x;
+		final fromY:Float = sprite.y;
+		final controlX:Float = (fromX + toX) / 2;
+		final controlY:Float = Math.min(fromY, toY) - arcHeight;
+		final scaleX:Float = sprite.scale.x;
+		final scaleY:Float = sprite.scale.y;
+		final startAlpha:Float = sprite.alpha;
+		final settings:TweenOptions = options ?? {};
+		if (settings.owner == null)
+			settings.owner = sprite;
+		if (settings.ease == null)
+			settings.ease = flixel.tweens.FlxEase.quadIn;
+		return num(0, 1, duration, settings, function(t:Float)
+		{
+			if (sprite.destroyed)
+				return;
+			final u:Float = 1 - t;
+			sprite.x = u * u * fromX + 2 * u * t * controlX + t * t * toX;
+			sprite.y = u * u * fromY + 2 * u * t * controlY + t * t * toY;
+			final factor:Float = 1 + (endScale - 1) * t;
+			sprite.scale.set(scaleX * factor, scaleY * factor);
+			sprite.alpha = startAlpha + (endAlpha - startAlpha) * t;
+		});
+	}
+
 	/**
 	 * Tweens numeric value which represents angle. Shorthand for creating a AngleTween object, starting it and adding it to the TweenManager.
 	 *
