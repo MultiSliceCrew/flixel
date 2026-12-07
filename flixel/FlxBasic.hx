@@ -96,6 +96,8 @@ class FlxBasic implements IFlxDestroyable
 	 * Override this function to `null` out variables manually or call `destroy()` on class members if necessary.
 	 * Don't forget to call `super.destroy()`!
 	 */
+	public var destroyed(default, null):Bool = false;
+
 	public function destroy():Void
 	{
 		if (container != null)
@@ -103,6 +105,7 @@ class FlxBasic implements IFlxDestroyable
 			
 		container = null;
 		exists = false;
+		destroyed = true;
 		_cameras = null;
 	}
 	

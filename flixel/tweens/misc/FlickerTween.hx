@@ -44,6 +44,8 @@ typedef FlickerTweenOptions =
 	 * Optional complete callback function.
 	 */
 	@:optional var onComplete:TweenCallback;
+
+	@:optional var owner:flixel.FlxBasic;
 	
 	/**
 	 * Seconds to wait until starting this tween, `0` by default.

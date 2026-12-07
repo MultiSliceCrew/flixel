@@ -58,6 +58,25 @@ class FlxTimer implements IFlxDestroyable
 	 * @since 4.2.0
 	 */
 	public var manager:FlxTimerManager;
+
+	public var owner:Null<flixel.FlxBasic> = null;
+
+	public static var catchErrors:Bool = false;
+
+	public static final onError:FlxSignal.FlxTypedSignal<(FlxTimer, Dynamic) -> Void> = new FlxSignal.FlxTypedSignal<(FlxTimer, Dynamic) -> Void>();
+
+	public var ownerGone(get, never):Bool;
+
+	inline function get_ownerGone():Bool
+	{
+		return owner != null && owner.destroyed;
+	}
+
+	public function setOwner(owner:Null<flixel.FlxBasic>):FlxTimer
+	{
+		this.owner = owner;
+		return this;
+	}
 	
 	/**
 	 * How much time the timer was set for.
@@ -135,6 +154,7 @@ class FlxTimer implements IFlxDestroyable
 	public function destroy():Void
 	{
 		onComplete = null;
+		owner = null;
 	}
 	
 	/**
@@ -360,7 +380,26 @@ class FlxTimerManager extends FlxBasic
 		{
 			while (loopedTimers.length > 0)
 			{
-				loopedTimers.shift().onLoopFinished();
+				final timer:FlxTimer = loopedTimers.shift();
+				if (timer.ownerGone)
+				{
+					timer.cancel();
+					continue;
+				}
+				if (!FlxTimer.catchErrors)
+				{
+					timer.onLoopFinished();
+					continue;
+				}
+				try
+				{
+					timer.onLoopFinished();
+				}
+				catch (e:Dynamic)
+				{
+					timer.cancel();
+					FlxTimer.onError.dispatch(timer, e);
+				}
 			}
 		}
 	}

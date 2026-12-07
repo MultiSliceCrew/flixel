@@ -625,12 +625,32 @@ class FlxTween implements IFlxDestroyable
 		onStart = Options.onStart;
 		onUpdate = Options.onUpdate;
 		onComplete = Options.onComplete;
+		owner = Options.owner;
 		ease = Options.ease;
 		framerate = Options.framerate != null ? Options.framerate : 0;
 		setDelays(Options.startDelay, Options.loopDelay);
 		this.manager = manager != null ? manager : globalManager;
 	}
 	
+	public var owner:Null<flixel.FlxBasic> = null;
+
+	public static var catchErrors:Bool = false;
+
+	public static final onError:flixel.util.FlxSignal.FlxTypedSignal<(FlxTween, Dynamic) -> Void> = new flixel.util.FlxSignal.FlxTypedSignal<(FlxTween, Dynamic) -> Void>();
+
+	public var ownerGone(get, never):Bool;
+
+	inline function get_ownerGone():Bool
+	{
+		return owner != null && owner.destroyed;
+	}
+
+	public function setOwner(owner:Null<flixel.FlxBasic>):FlxTween
+	{
+		this.owner = owner;
+		return this;
+	}
+
 	function resolveTweenOptions(Options:TweenOptions):TweenOptions
 	{
 		if (Options == null)
@@ -644,6 +664,7 @@ class FlxTween implements IFlxDestroyable
 	
 	public function destroy():Void
 	{
+		owner = null;
 		onStart = null;
 		onUpdate = null;
 		onComplete = null;
@@ -1017,6 +1038,8 @@ typedef TweenOptions =
 	 * Optional complete callback function.
 	 */
 	@:optional var onComplete:TweenCallback;
+
+	@:optional var owner:flixel.FlxBasic;
 	
 	/**
 	 * Seconds to wait until starting this tween, `0` by default.
@@ -1422,18 +1445,71 @@ class FlxTweenManager extends FlxBasic
 		super.destroy();
 		FlxG.signals.preStateSwitch.remove(clear);
 	}
+
+	public function cancelOwnedBy(owner:flixel.FlxBasic):Int
+	{
+		var count:Int = 0;
+		for (tween in _tweens.copy())
+		{
+			if (tween.owner == owner)
+			{
+				tween.cancel();
+				count++;
+			}
+		}
+		return count;
+	}
+
+	public function dropOrphans():Int
+	{
+		var count:Int = 0;
+		for (tween in _tweens.copy())
+		{
+			if (tween.ownerGone)
+			{
+				tween.cancel();
+				count++;
+			}
+		}
+		return count;
+	}
 	
 	override public function update(elapsed:Float):Void
 	{
 		// process finished tweens after iterating through main list, since finish() can manipulate FlxTween.list
 		var finishedTweens:Array<FlxTween> = null;
+		var droppedTweens:Array<FlxTween> = null;
 		
 		for (tween in _tweens)
 		{
 			if (!tween.active)
 				continue;
-				
-			tween.update(elapsed);
+			
+			if (tween.ownerGone)
+			{
+				if (droppedTweens == null)
+					droppedTweens = [];
+				droppedTweens.push(tween);
+				continue;
+			}
+			
+			if (FlxTween.catchErrors)
+			{
+				try
+				{
+					tween.update(elapsed);
+				}
+				catch (e:Dynamic)
+				{
+					if (droppedTweens == null)
+						droppedTweens = [];
+					droppedTweens.push(tween);
+					FlxTween.onError.dispatch(tween, e);
+					continue;
+				}
+			}
+			else
+				tween.update(elapsed);
 			if (tween.finished)
 			{
 				if (finishedTweens == null)
@@ -1442,11 +1518,36 @@ class FlxTweenManager extends FlxBasic
 			}
 		}
 		
+		if (droppedTweens != null)
+		{
+			for (tween in droppedTweens)
+				tween.cancel();
+		}
+		
 		if (finishedTweens != null)
 		{
 			while (finishedTweens.length > 0)
 			{
-				finishedTweens.shift().finish();
+				final tween:FlxTween = finishedTweens.shift();
+				if (tween.ownerGone)
+				{
+					tween.cancel();
+					continue;
+				}
+				if (!FlxTween.catchErrors)
+				{
+					tween.finish();
+					continue;
+				}
+				try
+				{
+					tween.finish();
+				}
+				catch (e:Dynamic)
+				{
+					tween.cancel();
+					FlxTween.onError.dispatch(tween, e);
+				}
 			}
 		}
 	}
