@@ -92,6 +92,37 @@ class FlxSpriteUtil
 		return output;
 	}
 	
+	public static function containIn(sprite:FlxSprite, x:Float, y:Float, width:Float, height:Float, allowUpscale:Bool = true):FlxSprite
+	{
+		sprite.clipRect = null;
+		if (sprite.frameWidth <= 0 || sprite.frameHeight <= 0)
+			return sprite;
+		var scale:Float = Math.min(width / sprite.frameWidth, height / sprite.frameHeight);
+		if (!allowUpscale && scale > 1)
+			scale = 1;
+		sprite.scale.set(scale, scale);
+		sprite.updateHitbox();
+		sprite.setPosition(x + (width - sprite.width) / 2, y + (height - sprite.height) / 2);
+		return sprite;
+	}
+
+	public static function coverIn(sprite:FlxSprite, x:Float, y:Float, width:Float, height:Float, focusX:Float = 0.5, focusY:Float = 0.5):FlxSprite
+	{
+		sprite.clipRect = null;
+		if (sprite.frameWidth <= 0 || sprite.frameHeight <= 0)
+			return sprite;
+		final scale:Float = Math.max(width / sprite.frameWidth, height / sprite.frameHeight);
+		final visibleWidth:Float = width / scale;
+		final visibleHeight:Float = height / scale;
+		final left:Float = (sprite.frameWidth - visibleWidth) * FlxMath.bound(focusX, 0, 1);
+		final top:Float = (sprite.frameHeight - visibleHeight) * FlxMath.bound(focusY, 0, 1);
+		sprite.scale.set(scale, scale);
+		sprite.updateHitbox();
+		sprite.clipRect = FlxRect.get(left, top, visibleWidth, visibleHeight);
+		sprite.setPosition(x - left * scale, y - top * scale);
+		return sprite;
+	}
+
 	/**
 	 * Checks the x/y coordinates of the FlxSprite and keeps them within the
 	 * area of 0, 0, FlxG.width, FlxG.height (i.e. wraps it around the screen)

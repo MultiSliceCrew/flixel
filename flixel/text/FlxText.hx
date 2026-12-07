@@ -251,6 +251,15 @@ class FlxText extends FlxSprite
 	/**
 	 * Clean up memory.
 	 */
+	function textKeyName():String
+	{
+		final value:Null<String> = text;
+		if (value == null || value.length == 0)
+			return "text";
+		final clean:String = ~/[\r\n\t]+/g.replace(value, " ");
+		return 'text(${clean.length > 24 ? clean.substr(0, 24) + "..." : clean})';
+	}
+
 	override public function destroy():Void
 	{
 		textField = null;
@@ -1001,7 +1010,7 @@ class FlxText extends FlxSprite
 			}
 			
 			// Need to generate a new buffer to store the text graphic
-			final key:String = FlxG.bitmap.getUniqueKey("text");
+			final key:String = FlxG.bitmap.getUniqueKey(textKeyName());
 			makeGraphic(newWidth, newHeight, FlxColor.TRANSPARENT, false, key);
 			width = Math.ceil(newWidthFloat);
 			height = Math.ceil(newHeightFloat);

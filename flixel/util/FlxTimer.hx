@@ -140,6 +140,20 @@ class FlxTimer implements IFlxDestroyable
 	
 	var _inManager:Bool = false;
 	
+	public static function after(delay:Float, callback:Void->Void, ?owner:flixel.FlxBasic, ?manager:FlxTimerManager):FlxTimer
+	{
+		final timer:FlxTimer = new FlxTimer(manager);
+		timer.owner = owner;
+		return timer.start(delay, _ -> callback());
+	}
+
+	public static function every(interval:Float, callback:Int->Void, loops:Int = 0, ?owner:flixel.FlxBasic, ?manager:FlxTimerManager):FlxTimer
+	{
+		final timer:FlxTimer = new FlxTimer(manager);
+		timer.owner = owner;
+		return timer.start(interval, t -> callback(t.elapsedLoops), loops);
+	}
+
 	/**
 	 * Creates a new timer.
 	 */
