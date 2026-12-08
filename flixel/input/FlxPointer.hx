@@ -75,7 +75,7 @@ class FlxPointer
 	 */
 	public function getWorldPosition(?camera:FlxCamera, ?result:FlxPoint):FlxPoint
 	{
-		if (camera == null)
+		if (camera == null || camera.destroyed)
 			camera = FlxG.camera;
 			
 		if (camera == null)
@@ -114,7 +114,7 @@ class FlxPointer
 	 */
 	public function getViewPosition(?camera:FlxCamera, ?result:FlxPoint):FlxPoint
 	{
-		if (camera == null)
+		if (camera == null || camera.destroyed)
 			camera = FlxG.camera;
 			
 		if (camera == null)
@@ -136,7 +136,7 @@ class FlxPointer
 	@:deprecated("getScreenPosition is deprecated, use getViewPosition, instead") // 5.9.0
 	public function getScreenPosition(?camera:FlxCamera, ?result:FlxPoint):FlxPoint
 	{
-		if (camera == null)
+		if (camera == null || camera.destroyed)
 			camera = FlxG.camera;
 			
 		if (result == null)
@@ -162,7 +162,7 @@ class FlxPointer
 	@:deprecated("getPositionInCameraView is deprecated, use getViewPosition, instead") // 5.9.0
 	public function getPositionInCameraView(?camera:FlxCamera, ?result:FlxPoint):FlxPoint
 	{
-		if (camera == null)
+		if (camera == null || camera.destroyed)
 			camera = FlxG.camera;
 			
 		if (result == null)
