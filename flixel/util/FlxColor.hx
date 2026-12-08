@@ -90,6 +90,7 @@ abstract FlxColor(Int) from Int from UInt to Int to UInt
 	static var COLOR_REGEX = ~/^(0x|#)(([A-F0-9]{2}){3,4})$/i;
 
 	static var BARE_HEX_REGEX = ~/^([A-F0-9]{2}){3,4}$/i;
+	static var SHORT_HEX_REGEX = ~/^#([A-F0-9]{3,4})$/i;
 	
 	/**
 	 * Create a color from the least significant four bytes of an Int
@@ -204,6 +205,9 @@ abstract FlxColor(Int) from Int from UInt to Int to UInt
 				color.alphaFloat = 1;
 			return color;
 		}
+		final css:Null<FlxColor> = FlxColorSpace.parseCSS(text);
+		if (css != null)
+			return css;
 		final lower:String = text.toLowerCase();
 		if (StringTools.startsWith(lower, "rgb"))
 		{
@@ -255,6 +259,8 @@ abstract FlxColor(Int) from Int from UInt to Int to UInt
 	{
 		var result:Null<FlxColor> = null;
 		str = StringTools.trim(str);
+		if (SHORT_HEX_REGEX.match(str) || str.indexOf("(") > 0)
+			return FlxColorSpace.parseCSS(str);
 		
 		if (COLOR_REGEX.match(str))
 		{
@@ -276,6 +282,8 @@ abstract FlxColor(Int) from Int from UInt to Int to UInt
 					break;
 				}
 			}
+			if (result == null)
+				result = FlxColorSpace.parseCSS(str);
 		}
 		
 		return result;
@@ -287,6 +295,65 @@ abstract FlxColor(Int) from Int from UInt to Int to UInt
 	 * @param	Alpha Alpha value for each color of the color wheel, between 0 (transparent) and 255 (opaque)
 	 * @return	HSB color wheel as Array of FlxColors
 	 */
+	/**
+	 * A color from OKLab, a space where equal steps look equally different. `l` goes from 0 to 1.
+	 */
+	public static inline function fromOKLab(l:Float, a:Float, b:Float, alpha:Float = 1):FlxColor
+	{
+		return FlxColorSpace.fromOKLab(l, a, b, alpha);
+	}
+
+	/**
+	 * A color from OKLCH: lightness 0 to 1, chroma about 0 to 0.37, hue in degrees.
+	 * Colors the screen cannot show lose chroma until they fit, keeping lightness and hue.
+	 */
+	public static inline function fromOKLCH(lightness:Float, chroma:Float, hue:Float, alpha:Float = 1):FlxColor
+	{
+		return FlxColorSpace.fromOKLCH(lightness, chroma, hue, alpha);
+	}
+
+	/**
+	 * The color of light at a temperature in Kelvin, like 1900 for a candle or 6500 for daylight.
+	 */
+	public static inline function fromKelvin(kelvin:Float):FlxColor
+	{
+		return FlxColorSpace.fromKelvin(kelvin);
+	}
+
+	/**
+	 * Like `interpolate`, but mixes in OKLab so the middle stays bright and colorful.
+	 */
+	public static inline function interpolatePerceptual(Color1:FlxColor, Color2:FlxColor, Factor:Float = 0.5):FlxColor
+	{
+		return FlxColorSpace.mix(Color1, Color2, Factor);
+	}
+
+	/**
+	 * Like `gradient`, but in OKLab.
+	 */
+	public static inline function gradientPerceptual(Color1:FlxColor, Color2:FlxColor, Steps:Int):Array<FlxColor>
+	{
+		return FlxColorSpace.gradient(Color1, Color2, Steps);
+	}
+
+	/**
+	 * Contrast ratio between two colors, from 1 to 21. Readable text wants 4.5 or more.
+	 */
+	public static inline function contrastRatio(Color1:FlxColor, Color2:FlxColor):Float
+	{
+		return FlxColorSpace.contrast(Color1, Color2);
+	}
+
+	/**
+	 * Every CSS color name this class understands in `fromString`.
+	 */
+	public static function getCSSColorNames():Array<String>
+	{
+		final names:Array<String> = [for (name in FlxColorSpace.CSS_COLORS.keys()) name];
+		names.sort((a, b) -> a < b ? -1 : (a > b ? 1 : 0));
+		return names;
+	}
+
 	public static function getHSBColorWheel(Alpha:Int = 255):Array<FlxColor>
 	{
 		return [for (c in 0...360) fromHSB(c, 1.0, 1.0, Alpha)];
@@ -554,6 +621,98 @@ abstract FlxColor(Int) from Int from UInt to Int to UInt
 	 * @param	Factor Value from 0 to 1 of how much to progress toward black.
 	 * @return 	A darkened version of this color
 	 */
+	/**
+	 * This color as OKLab, `[L, a, b]`.
+	 */
+	public inline function getOKLab():Array<Float>
+	{
+		return FlxColorSpace.toOKLab(this);
+	}
+
+	/**
+	 * This color as OKLCH, `[lightness, chroma, hue]`.
+	 */
+	public inline function getOKLCH():Array<Float>
+	{
+		return FlxColorSpace.toOKLCH(this);
+	}
+
+	/**
+	 * Lightness the eye sees, from 0 to 1.
+	 */
+	public inline function getPerceivedLightness():Float
+	{
+		return FlxColorSpace.toOKLab(this)[0];
+	}
+
+	/**
+	 * Relative luminance from 0 to 1, as used for contrast.
+	 */
+	public inline function getRelativeLuminance():Float
+	{
+		return FlxColorSpace.luminance(this);
+	}
+
+	/**
+	 * Black or white, whichever is easier to read on this color.
+	 */
+	public inline function getReadableTextColor():FlxColor
+	{
+		return FlxColorSpace.readableOn(this);
+	}
+
+	/**
+	 * This color with its hue turned in OKLCH, which keeps how bright it looks.
+	 */
+	public inline function getHueRotated(degrees:Float):FlxColor
+	{
+		return FlxColorSpace.rotateHue(this, degrees);
+	}
+
+	/**
+	 * This color lighter (positive) or darker (negative) in OKLCH, keeping its hue.
+	 */
+	public inline function getPerceptualLightness(amount:Float):FlxColor
+	{
+		return FlxColorSpace.adjustLightness(this, amount);
+	}
+
+	/**
+	 * This color more (above 1) or less (below 1) colorful in OKLCH.
+	 */
+	public inline function getChromaScaled(factor:Float):FlxColor
+	{
+		return FlxColorSpace.adjustChroma(this, factor);
+	}
+
+	/**
+	 * Perceptual distance to another color, about 0.02 is just visible.
+	 */
+	public inline function getPerceptualDistance(color:FlxColor):Float
+	{
+		return FlxColorSpace.distance(this, color);
+	}
+
+	/**
+	 * This color with another alpha, from 0 to 1.
+	 */
+	public inline function withAlpha(alpha:Float):FlxColor
+	{
+		var copy:FlxColor = this;
+		copy.alphaFloat = alpha;
+		return copy;
+	}
+
+	/**
+	 * CSS text: `#RRGGBB`, or `rgba(...)` when not fully opaque.
+	 */
+	public function toCSSString():String
+	{
+		if (alpha == 255)
+			return "#" + StringTools.hex(rgb, 6);
+		return 'rgba($red, $green, $blue, ${Math.round(alphaFloat * 1000) / 1000})';
+	}
+
 	public function getDarkened(Factor:Float = 0.2):FlxColor
 	{
 		Factor = FlxMath.bound(Factor, 0, 1);
