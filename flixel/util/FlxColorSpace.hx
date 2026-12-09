@@ -135,6 +135,69 @@ class FlxColorSpace
 		return fromOKLab(l, c * cos, c * sin, alpha);
 	}
 
+	public static function maxChroma(l:Float, h:Float):Float
+	{
+		l = clamp01(l);
+		final radians:Float = h * Math.PI / 180;
+		final cos:Float = Math.cos(radians);
+		final sin:Float = Math.sin(radians);
+		var low:Float = 0;
+		var high:Float = 0.5;
+		for (_ in 0...18)
+		{
+			final mid:Float = (low + high) / 2;
+			if (inGamut(l, mid * cos, mid * sin))
+				low = mid;
+			else
+				high = mid;
+		}
+		return low;
+	}
+
+	static var cuspCache:Array<Array<Float>>;
+
+	public static function cusp(h:Float):Array<Float>
+	{
+		if (cuspCache == null)
+			cuspCache = [for (_ in 0...360) null];
+		h = ((h % 360) + 360) % 360;
+		final index:Int = Std.int(h) % 360;
+		final next:Int = (index + 1) % 360;
+		final a = cuspAt(index);
+		final b = cuspAt(next);
+		final t:Float = h - Math.floor(h);
+		return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+	}
+
+	static function cuspAt(degree:Int):Array<Float>
+	{
+		var cached = cuspCache[degree];
+		if (cached != null)
+			return cached;
+		var low:Float = 0.05;
+		var high:Float = 0.995;
+		for (_ in 0...30)
+		{
+			final m1:Float = low + (high - low) / 3;
+			final m2:Float = high - (high - low) / 3;
+			if (maxChroma(m1, degree) < maxChroma(m2, degree))
+				low = m1;
+			else
+				high = m2;
+		}
+		final l:Float = (low + high) / 2;
+		cached = [l, maxChroma(l, degree)];
+		cuspCache[degree] = cached;
+		return cached;
+	}
+
+	public static function vivid(h:Float, ?lightness:Float, amount:Float = 0.95, alpha:Float = 1):FlxColor
+	{
+		final peak = cusp(h);
+		final l:Float = lightness == null ? peak[0] : clamp01(lightness);
+		return fromOKLCH(l, maxChroma(l, h) * Math.max(0, Math.min(1, amount)), h, alpha);
+	}
+
 	public static function inGamut(l:Float, a:Float, b:Float):Bool
 	{
 		final rgb = okLabToLinear(l, a, b);
