@@ -1,5 +1,7 @@
 package flixel.tweens;
 
+import flixel.math.FlxMath;
+
 /**
  * Static class with useful easer functions that can be used by tweens.
  *
@@ -243,6 +245,131 @@ class FlxEase
 
 	public static final names:Array<String> = ['linear', 'quadIn', 'quadOut', 'quadInOut', 'cubeIn', 'cubeOut', 'cubeInOut', 'quartIn', 'quartOut', 'quartInOut', 'quintIn', 'quintOut', 'quintInOut', 'smoothStepIn', 'smoothStepOut', 'smoothStepInOut', 'smootherStepIn', 'smootherStepOut', 'smootherStepInOut', 'sineIn', 'sineOut', 'sineInOut', 'bounceIn', 'bounceOut', 'bounceInOut', 'circIn', 'circOut', 'circInOut', 'expoIn', 'expoOut', 'expoInOut', 'backIn', 'backOut', 'backInOut', 'elasticIn', 'elasticOut', 'elasticInOut'];
 
+	public static function cubicBezier(x1:Float, y1:Float, x2:Float, y2:Float):EaseFunction
+	{
+		x1 = FlxMath.bound(x1, 0, 1);
+		x2 = FlxMath.bound(x2, 0, 1);
+		final cx:Float = 3 * x1;
+		final bx:Float = 3 * (x2 - x1) - cx;
+		final ax:Float = 1 - cx - bx;
+		final cy:Float = 3 * y1;
+		final by:Float = 3 * (y2 - y1) - cy;
+		final ay:Float = 1 - cy - by;
+		function sampleX(t:Float):Float
+			return ((ax * t + bx) * t + cx) * t;
+		function sampleDX(t:Float):Float
+			return (3 * ax * t + 2 * bx) * t + cx;
+		function solve(x:Float):Float
+		{
+			var t:Float = x;
+			for (_ in 0...8)
+			{
+				final error:Float = sampleX(t) - x;
+				if (Math.abs(error) < 1e-6)
+					return t;
+				final derivative:Float = sampleDX(t);
+				if (Math.abs(derivative) < 1e-6)
+					break;
+				t -= error / derivative;
+			}
+			var low:Float = 0;
+			var high:Float = 1;
+			t = x;
+			for (_ in 0...30)
+			{
+				final value:Float = sampleX(t);
+				if (Math.abs(value - x) < 1e-6)
+					break;
+				if (x > value)
+					low = t;
+				else
+					high = t;
+				t = (low + high) * 0.5;
+			}
+			return t;
+		}
+		return function(t:Float):Float
+		{
+			if (t <= 0)
+				return 0;
+			if (t >= 1)
+				return 1;
+			final u:Float = solve(t);
+			return ((ay * u + by) * u + cy) * u;
+		};
+	}
+
+	public static function steps(count:Int, jumpStart:Bool = false):EaseFunction
+	{
+		final total:Int = count < 1 ? 1 : count;
+		return function(t:Float):Float
+		{
+			if (t >= 1)
+				return 1;
+			if (t <= 0)
+				return jumpStart ? 1 / total : 0;
+			final step:Float = Math.floor(t * total) + (jumpStart ? 1 : 0);
+			return Math.min(step / total, 1);
+		};
+	}
+
+	public static function reverse(ease:EaseFunction):EaseFunction
+	{
+		return function(t:Float):Float return 1 - ease(1 - t);
+	}
+
+	public static function inOut(ease:EaseFunction):EaseFunction
+	{
+		return function(t:Float):Float return t < 0.5 ? ease(t * 2) * 0.5 : 1 - ease((1 - t) * 2) * 0.5;
+	}
+
+	public static function chain(first:EaseFunction, second:EaseFunction, split:Float = 0.5):EaseFunction
+	{
+		final middle:Float = FlxMath.bound(split, 0.0001, 0.9999);
+		return function(t:Float):Float
+		{
+			return t < middle ? first(t / middle) * 0.5 : 0.5 + second((t - middle) / (1 - middle)) * 0.5;
+		};
+	}
+
+	public static function blend(a:EaseFunction, b:EaseFunction, amount:Float):EaseFunction
+	{
+		return function(t:Float):Float return a(t) + (b(t) - a(t)) * amount;
+	}
+
+	public static function clamp(ease:EaseFunction):EaseFunction
+	{
+		return function(t:Float):Float return FlxMath.bound(ease(FlxMath.bound(t, 0, 1)), 0, 1);
+	}
+
+	static function parseParametric(name:String):Null<EaseFunction>
+	{
+		final text:String = StringTools.replace(StringTools.trim(name).toLowerCase(), ' ', '');
+		final open:Int = text.indexOf('(');
+		if (open < 0 || !StringTools.endsWith(text, ')'))
+			return null;
+		final kind:String = StringTools.replace(StringTools.replace(text.substr(0, open), '-', ''), '_', '');
+		final args:Array<String> = text.substring(open + 1, text.length - 1).split(',');
+		final numbers:Array<Float> = [for (arg in args) Std.parseFloat(arg)];
+		switch (kind)
+		{
+			case 'cubicbezier' | 'bezier':
+				if (numbers.length != 4)
+					return null;
+				for (number in numbers)
+					if (Math.isNaN(number))
+						return null;
+				return cubicBezier(numbers[0], numbers[1], numbers[2], numbers[3]);
+			case 'steps':
+				if (numbers.length < 1 || Math.isNaN(numbers[0]))
+					return null;
+				final start:Bool = args.length > 1 && (args[1] == 'start' || args[1] == 'jumpstart' || args[1] == 'jump-start');
+				return steps(Std.int(numbers[0]), start);
+			default:
+				return null;
+		}
+	}
+
 	public static function fromString(name:Null<String>, ?fallback:EaseFunction):EaseFunction
 	{
 		final result:Null<EaseFunction> = find(name);
@@ -253,6 +380,9 @@ class FlxEase
 	{
 		if (name == null)
 			return null;
+		final parametric:Null<EaseFunction> = parseParametric(name);
+		if (parametric != null)
+			return parametric;
 		var key:String = StringTools.trim(name).toLowerCase();
 		key = StringTools.replace(StringTools.replace(StringTools.replace(key, '_', ''), '-', ''), ' ', '');
 		if (StringTools.startsWith(key, 'flxease.'))
