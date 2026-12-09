@@ -557,6 +557,11 @@ class FlxGame extends Sprite
 		
 		_state.create();
 		
+#if FLX_AWAIT_PRESENT
+		if (_state.awaitForPresentOnSwitch)
+			FlxG.stage.context3D?.awaitForPresent();
+#end
+		
 		if (_gameJustStarted)
 			gameStart();
 			

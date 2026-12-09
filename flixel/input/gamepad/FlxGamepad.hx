@@ -904,19 +904,82 @@ class FlxGamepad implements IFlxDestroyable
 		return _device != null ? _device.getPowerInfo() : null;
 	}
 	
+	@:noCompletion
+	function limeGamepad():Null<lime.ui.Gamepad>
+	{
+		#if (FLX_GAMEINPUT_API && lime)
+		return _device != null ? _device.getLimeGamepad() : null;
+		#else
+		return null;
+		#end
+	}
+
+	/**
+	 * Returns whether the gamepad supports rumble.
+	 */
+	public function hasRumble():Bool
+	{
+		final gamepad = limeGamepad();
+		return gamepad != null && gamepad.hasRumble;
+	}
+	
 	/**
 	 * Start a rumble effect.
 	 *
 	 * @param	lowFrequency  The intensity of the low frequency (left) rumble motor
 	 * @param	highFrequency The intensity of the high frequency (right) rumble motor
 	 * @param	duration      The length of the rumble effect in milliseconds
+	 * @return	Whether it was successful or not
 	 */
-	public function rumble(lowFrequency:Float, highFrequency:Float, duration:Int):Void
+	public function rumble(lowFrequency:Float, highFrequency:Float, duration:Int):Bool
 	{
-		#if FLX_GAMEINPUT_API
-		if (_device != null)
-			_device.rumble(lowFrequency, highFrequency, duration);
-		#end
+		final gamepad = limeGamepad();
+		if (gamepad == null || !gamepad.hasRumble)
+			return false;
+		gamepad.rumble(lowFrequency, highFrequency, duration);
+		return true;
+	}
+	
+	/**
+	 * Returns whether the gamepad supports trigger rumble.
+	 */
+	public function hasRumbleTriggers():Bool
+	{
+		final gamepad = limeGamepad();
+		return gamepad != null && gamepad.hasTriggerRumble;
+	}
+
+	public var hasTriggerRumble(get, never):Bool;
+
+	inline function get_hasTriggerRumble():Bool
+	{
+		return hasRumbleTriggers();
+	}
+	
+	/**
+	 * Start a trigger rumble effect.
+	 *
+	 * @param	lowFrequency  The intensity of the left trigger rumble motor
+	 * @param	highFrequency The intensity of the right trigger rumble motor
+	 * @param	duration      The length of the rumble effect in milliseconds
+	 * @return	Whether it was successful or not
+	 */
+	public function rumbleTriggers(lowFrequency:Float, highFrequency:Float, duration:Int):Bool
+	{
+		final gamepad = limeGamepad();
+		if (gamepad == null || !gamepad.hasTriggerRumble)
+			return false;
+		gamepad.rumbleTriggers(lowFrequency, highFrequency, duration);
+		return true;
+	}
+	
+	/**
+	 * Returns whether the gamepad has a controllable LED.
+	 */
+	public function hasLED():Bool
+	{
+		final gamepad = limeGamepad();
+		return gamepad != null && gamepad.hasLED;
 	}
 	
 	/**
@@ -936,45 +999,10 @@ class FlxGamepad implements IFlxDestroyable
 	public function stopRumble():Void
 	{
 		rumble(0, 0, 0);
-		#if (FLX_GAMEINPUT_API && lime_haptic)
-		final gamepad = _device != null ? _device.getLimeGamepad() : null;
+		#if lime_haptic
+		final gamepad = limeGamepad();
 		if (gamepad != null)
 			gamepad.stopRumble();
-		#end
-	}
-
-	public var hasRumble(get, never):Bool;
-
-	public var hasTriggerRumble(get, never):Bool;
-
-	function get_hasRumble():Bool
-	{
-		#if (FLX_GAMEINPUT_API && lime_haptic)
-		final gamepad = _device != null ? _device.getLimeGamepad() : null;
-		return gamepad != null && gamepad.hasRumble;
-		#elseif FLX_GAMEINPUT_API
-		return _device != null;
-		#else
-		return false;
-		#end
-	}
-
-	function get_hasTriggerRumble():Bool
-	{
-		#if (FLX_GAMEINPUT_API && lime_haptic)
-		final gamepad = _device != null ? _device.getLimeGamepad() : null;
-		return gamepad != null && gamepad.hasTriggerRumble;
-		#else
-		return false;
-		#end
-	}
-
-	public function rumbleTriggers(left:Float, right:Float, duration:Int):Void
-	{
-		#if (FLX_GAMEINPUT_API && lime_haptic)
-		final gamepad = _device != null ? _device.getLimeGamepad() : null;
-		if (gamepad != null)
-			gamepad.rumbleTriggers(left, right, duration);
 		#end
 	}
 	
@@ -1005,13 +1033,15 @@ class FlxGamepad implements IFlxDestroyable
 	 * Update the LED color.
 	 * 
 	 * @param color The intensity of the color.
+	 * @return Whether it was successful or not
 	 */
-	public function setLED(color:FlxColor):Void
+	public function setLED(color:FlxColor):Bool
 	{
-		#if FLX_GAMEINPUT_API
-		if (_device != null)
-			_device.setLED(color.red, color.green, color.blue);
-		#end
+		final gamepad = limeGamepad();
+		if (gamepad == null || !gamepad.hasLED)
+			return false;
+		gamepad.setLED(color.red, color.green, color.blue);
+		return true;
 	}
 	
 	public function toString():String

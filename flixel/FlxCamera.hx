@@ -2586,11 +2586,13 @@ class FlxCamera extends FlxBasic
 		alpha = FlxMath.bound(Alpha, 0, 1);
 		if (FlxG.renderBlit)
 		{
-			_flashBitmap.alpha = Alpha;
+			if (_flashBitmap != null)
+				_flashBitmap.alpha = Alpha;
 		}
 		else
 		{
-			canvas.alpha = Alpha;
+			if (canvas != null)
+				canvas.alpha = Alpha;
 		}
 		return Alpha;
 	}
