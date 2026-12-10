@@ -178,6 +178,8 @@ class FlxText extends FlxSprite
 	var _formatAdjusted = new TextFormat();
 	var _formatRanges:Array<FlxTextFormatRange> = [];
 	var _font:String;
+
+	var _requestedFont:String;
 	
 	/**
 	 * Helper boolean which tells whether to update graphic of this text object or not.
@@ -264,6 +266,7 @@ class FlxText extends FlxSprite
 	{
 		textField = null;
 		_font = null;
+		_requestedFont = null;
 		_defaultFormat = null;
 		_formatAdjusted = null;
 		_shadowOffset = FlxDestroyUtil.put(_shadowOffset);
@@ -696,7 +699,10 @@ class FlxText extends FlxSprite
 		else
 			FlxG.log.error("Cannot set text of destroyed FlxText");
 		
-		return this.text = value;
+		this.text = value;
+		if (fontFallback != null && _requestedFont != null && textField != null)
+			applyFont(resolveFont(_requestedFont, value));
+		return value;
 	}
 	
 	inline function get_size():Int
@@ -758,15 +764,33 @@ class FlxText extends FlxSprite
 	
 	public static var fontRedirect:Null<String->Null<String>> = null;
 	
-	function set_font(value:String):String
+	public static var fontFallback:Null<(font:String, text:String) -> Null<String>> = null;
+	
+	static function resolveFont(value:String, text:String):String
 	{
 		if (fontRedirect != null)
 		{
 			var redirected:Null<String> = fontRedirect(value);
 			if (redirected != null)
-				value = redirected;
+				return redirected;
 		}
-		
+		if (fontFallback != null)
+		{
+			var fallback:Null<String> = fontFallback(value, text);
+			if (fallback != null)
+				return fallback;
+		}
+		return value;
+	}
+	
+	function set_font(value:String):String
+	{
+		_requestedFont = value;
+		return applyFont(resolveFont(value, text));
+	}
+	
+	function applyFont(value:String):String
+	{
 		final newFont = getFontHelper(value);
 		
 		_regen = _regen || !textField.embedFonts;
