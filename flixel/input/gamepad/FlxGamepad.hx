@@ -920,7 +920,7 @@ class FlxGamepad implements IFlxDestroyable
 	public function hasRumble():Bool
 	{
 		final gamepad = limeGamepad();
-		return gamepad != null && gamepad.hasRumble;
+		return gamepad != null && gamepad.hasRumble();
 	}
 	
 	/**
@@ -934,7 +934,7 @@ class FlxGamepad implements IFlxDestroyable
 	public function rumble(lowFrequency:Float, highFrequency:Float, duration:Int):Bool
 	{
 		final gamepad = limeGamepad();
-		if (gamepad == null || !gamepad.hasRumble)
+		if (gamepad == null || !gamepad.hasRumble())
 			return false;
 		gamepad.rumble(lowFrequency, highFrequency, duration);
 		return true;
@@ -946,7 +946,7 @@ class FlxGamepad implements IFlxDestroyable
 	public function hasRumbleTriggers():Bool
 	{
 		final gamepad = limeGamepad();
-		return gamepad != null && gamepad.hasTriggerRumble;
+		return gamepad != null && gamepad.hasRumbleTriggers();
 	}
 
 	public var hasTriggerRumble(get, never):Bool;
@@ -967,7 +967,7 @@ class FlxGamepad implements IFlxDestroyable
 	public function rumbleTriggers(lowFrequency:Float, highFrequency:Float, duration:Int):Bool
 	{
 		final gamepad = limeGamepad();
-		if (gamepad == null || !gamepad.hasTriggerRumble)
+		if (gamepad == null || !gamepad.hasRumbleTriggers())
 			return false;
 		gamepad.rumbleTriggers(lowFrequency, highFrequency, duration);
 		return true;
@@ -979,7 +979,7 @@ class FlxGamepad implements IFlxDestroyable
 	public function hasLED():Bool
 	{
 		final gamepad = limeGamepad();
-		return gamepad != null && gamepad.hasLED;
+		return gamepad != null && gamepad.hasLED();
 	}
 	
 	/**
@@ -1038,7 +1038,7 @@ class FlxGamepad implements IFlxDestroyable
 	public function setLED(color:FlxColor):Bool
 	{
 		final gamepad = limeGamepad();
-		if (gamepad == null || !gamepad.hasLED)
+		if (gamepad == null || !gamepad.hasLED())
 			return false;
 		gamepad.setLED(color.red, color.green, color.blue);
 		return true;
