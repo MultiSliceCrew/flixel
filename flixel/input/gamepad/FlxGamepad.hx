@@ -983,6 +983,24 @@ class FlxGamepad implements IFlxDestroyable
 	}
 	
 	/**
+	 * Returns whether the gamepad has an LED that can show any color.
+	 */
+	public function hasRGBLED():Bool
+	{
+		final gamepad = limeGamepad();
+		return gamepad != null && gamepad.hasRGBLED();
+	}
+	
+	/**
+	 * Returns whether the gamepad has a single color LED.
+	 */
+	public function hasMonoLED():Bool
+	{
+		final gamepad = limeGamepad();
+		return gamepad != null && gamepad.hasMonoLED();
+	}
+	
+	/**
 	 * Rumbles both motors with the same strength.
 	 *
 	 * @param	strength  From `0` to `1`
