@@ -806,21 +806,21 @@ class FlxGamepad implements IFlxDestroyable
 		
 		var threshold = stick.digitalThreshold;
 		var valueSign = value * sign;
-		var oldValueSign = oldValue * sign;
-		
-		if (valueSign > threshold && oldValueSign <= threshold)
-		{
-			var btn = getButton(digitalButton);
-			if (btn != null)
-				btn.press();
-		}
-		else if (valueSign <= threshold && oldValueSign > threshold)
-		{
-			var btn = getButton(digitalButton);
-			if (btn != null)
-				btn.release();
-		}
+		var btn = getButton(digitalButton);
+		if (btn == null)
+			return;
+			
+		// press past the threshold and release a bit below it, so a stick resting near the threshold does not flicker
+		if (!btn.pressed && valueSign > threshold)
+			btn.press();
+		else if (btn.pressed && valueSign <= threshold * DIGITAL_RELEASE_RATIO)
+			btn.release();
 	}
+	
+	/**
+	 * How far below `digitalThreshold` a stick must come back before its digital direction is released.
+	 */
+	public static var DIGITAL_RELEASE_RATIO:Float = 0.75;
 	
 	function createMappingForModel(model:FlxGamepadModel):FlxGamepadMapping
 	{
