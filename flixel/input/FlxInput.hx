@@ -12,6 +12,17 @@ class FlxInput<T> implements IFlxInput
 	public var current:FlxInputState = RELEASED;
 	public var last:FlxInputState = RELEASED;
 	
+	/**
+	 * When a press and its release both arrive before the game updates, keep the input pressed for one frame
+	 * and release it on the next one, so quick taps and key presses are never lost.
+	 */
+	public static var keepQuickPresses:Bool = true;
+	
+	/**
+	 * Whether a release is waiting for the next update because the press has not been seen yet.
+	 */
+	public var releasePending(default, null):Bool = false;
+	
 	public function new(ID:T)
 	{
 		this.ID = ID;
@@ -19,12 +30,19 @@ class FlxInput<T> implements IFlxInput
 	
 	public function press():Void
 	{
+		releasePending = false;
 		last = current;
 		current = pressed ? PRESSED : JUST_PRESSED;
 	}
 	
 	public function release():Void
 	{
+		if (keepQuickPresses && current == JUST_PRESSED && last != JUST_PRESSED)
+		{
+			releasePending = true;
+			return;
+		}
+		releasePending = false;
 		last = current;
 		current = pressed ? JUST_RELEASED : RELEASED;
 	}
@@ -40,11 +58,18 @@ class FlxInput<T> implements IFlxInput
 			current = PRESSED;
 		}
 		
+		if (releasePending && current == PRESSED)
+		{
+			releasePending = false;
+			current = JUST_RELEASED;
+		}
+		
 		last = current;
 	}
 	
 	public function reset():Void
 	{
+		releasePending = false;
 		current = RELEASED;
 		last = RELEASED;
 	}
