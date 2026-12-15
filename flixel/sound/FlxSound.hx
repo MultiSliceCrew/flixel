@@ -1,5 +1,6 @@
 package flixel.sound;
 
+import flixel.system.FlxSafety;
 import flixel.system.frontEnds.SoundFrontEnd;
 import flixel.FlxBasic;
 import flixel.FlxG;
@@ -714,6 +715,8 @@ class FlxSound extends FlxBasic
 	
 	function set_volume(Volume:Float):Float
 	{
+		if (FlxSafety.sanitizing)
+			Volume = FlxSafety.finiteOr(this, 'volume', Volume, _volume);
 		_volume = FlxMath.bound(Volume, 0, 1);
 		updateVolume();
 		return _volume;
@@ -726,6 +729,8 @@ class FlxSound extends FlxBasic
 	
 	function set_pitch(v:Float):Float
 	{
+		if (FlxSafety.sanitizing)
+			v = FlxSafety.finiteOr(this, 'pitch', v, _pitch);
 		if (_source != null)
 			_source.pitch = v;
 			
@@ -739,6 +744,8 @@ class FlxSound extends FlxBasic
 	
 	function set_pan(pan:Float):Float
 	{
+		if (FlxSafety.sanitizing)
+			pan = FlxSafety.finiteOr(this, 'pan', pan, _pan);
 		_pan = FlxMath.bound(pan, -1, 1);
 		updatePan();
 		return _pan;
@@ -751,10 +758,13 @@ class FlxSound extends FlxBasic
 	
 	function set_time(time:Float):Float
 	{
+		if (FlxSafety.sanitizing)
+			time = FlxSafety.finiteOr(this, 'time', time, 0);
 		if (time < 0)
 		{
 			_queuedTime = time;
-			_source.pause();
+			if (_source != null)
+				_source.pause();
 			return _queuedTime;
 		}
 		

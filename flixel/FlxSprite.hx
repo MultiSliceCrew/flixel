@@ -1294,6 +1294,9 @@ class FlxSprite extends FlxObject
 	 */
 	override public function draw():Void
 	{
+		if (FlxSafety.sanitizing)
+			FlxSafety.sanitizeSprite(this);
+			
 		checkClipRect();
 		
 		checkEmptyFrame();

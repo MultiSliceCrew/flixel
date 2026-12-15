@@ -1,5 +1,6 @@
 package flixel;
 
+import flixel.system.FlxSafety;
 import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.math.FlxPoint;
 import flixel.math.FlxRect;
@@ -844,6 +845,9 @@ class FlxObject extends FlxBasic
 			
 		wasTouching = touching;
 		touching = FlxDirectionFlags.NONE;
+		
+		if (FlxSafety.sanitizing)
+			FlxSafety.sanitizeObject(this);
 	}
 	
 	/**

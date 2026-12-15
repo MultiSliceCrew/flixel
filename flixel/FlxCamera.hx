@@ -1,5 +1,6 @@
 package flixel;
 
+import flixel.system.FlxSafety;
 import flixel.graphics.FlxGraphic;
 import flixel.graphics.frames.FlxFrame;
 import flixel.graphics.tile.FlxDrawBaseItem;
@@ -1181,6 +1182,9 @@ class FlxCamera extends FlxBasic
 	 */
 	override public function update(elapsed:Float):Void
 	{
+		if (FlxSafety.sanitizing)
+			FlxSafety.sanitizeCamera(this);
+			
 		// follow the target, if there is one
 		if (target != null && followActive)
 		{
