@@ -2,6 +2,7 @@ package flixel.group;
 
 import flixel.FlxBasic;
 import flixel.FlxG;
+import flixel.system.FlxSafety;
 import flixel.group.FlxSpriteGroup.FlxTypedSpriteGroup;
 import flixel.util.FlxArrayUtil;
 import flixel.util.FlxDestroyUtil;
@@ -154,6 +155,25 @@ class FlxTypedGroup<T:FlxBasic> extends FlxBasic implements IFlxGroupable<T>
 	 */
 	override public function update(elapsed:Float):Void
 	{
+		if (FlxSafety.isolating)
+		{
+			for (basic in members)
+			{
+				if (basic != null && basic.exists && basic.active)
+				{
+					try
+					{
+						basic.update(elapsed);
+					}
+					catch (e:haxe.Exception)
+					{
+						FlxSafety.objectFailed(basic, UPDATE, e);
+					}
+				}
+			}
+			return;
+		}
+		
 		for (basic in members)
 		{
 			if (basic != null && basic.exists && basic.active)
@@ -174,10 +194,30 @@ class FlxTypedGroup<T:FlxBasic> extends FlxBasic implements IFlxGroupable<T>
 			FlxCamera._defaultCameras = _cameras;
 		}
 		
-		for (basic in members)
+		if (FlxSafety.isolating)
 		{
-			if (basic != null && basic.exists && basic.visible)
-				basic.draw();
+			for (basic in members)
+			{
+				if (basic != null && basic.exists && basic.visible)
+				{
+					try
+					{
+						basic.draw();
+					}
+					catch (e:haxe.Exception)
+					{
+						FlxSafety.objectFailed(basic, DRAW, e);
+					}
+				}
+			}
+		}
+		else
+		{
+			for (basic in members)
+			{
+				if (basic != null && basic.exists && basic.visible)
+					basic.draw();
+			}
 		}
 		
 		FlxCamera._defaultCameras = oldDefaultCameras;
