@@ -1,5 +1,6 @@
 package flixel.graphics.frames;
 
+import flixel.system.FlxSafety;
 import flixel.graphics.FlxGraphic;
 import flixel.graphics.atlas.AtlasBase;
 import flixel.graphics.atlas.TexturePackerAtlas;
@@ -78,19 +79,28 @@ class FlxAtlasFrames extends FlxFramesCollection
 			return null;
 			
 		frames = new FlxAtlasFrames(graphic);
+		try
+		{
 		
-		final data:TexturePackerAtlas = description.getData();
-		// JSON-Array
-		if (data.frames.isArray())
-		{
-			for (frame in data.frames.toArray())
-				texturePackerHelper(frame.filename, frame, frames, useFrameDuration);
+			final data:TexturePackerAtlas = description.getData();
+			// JSON-Array
+			if (data.frames.isArray())
+			{
+				for (frame in data.frames.toArray())
+					texturePackerHelper(frame.filename, frame, frames, useFrameDuration);
+			}
+			// JSON-Hash
+			else
+			{
+				for (name => frame in data.frames.toHash())
+					texturePackerHelper(name, frame, frames, useFrameDuration);
+			}
+		
 		}
-		// JSON-Hash
-		else
+		catch (e:haxe.Exception)
 		{
-			for (name => frame in data.frames.toHash())
-				texturePackerHelper(name, frame, frames, useFrameDuration);
+			if (!FlxSafety.assetFailed('texturepacker-json', graphic.assetsKey ?? graphic.key, e))
+				throw e;
 		}
 		
 		return frames;
@@ -150,62 +160,71 @@ class FlxAtlasFrames extends FlxFramesCollection
 			return null;
 			
 		frames = new FlxAtlasFrames(graphic);
-		
-		if (FlxG.assets.exists(description))
-			description = FlxG.assets.getTextUnsafe(description);
-			
-		var pack:String = StringTools.trim(description);
-		var lines:Array<String> = pack.split("\n");
-		
-		// find the "repeat" option and skip unused data
-		var repeatLine:Int = (lines[3].indexOf("repeat:") > -1) ? 3 : 4;
-		lines.splice(0, repeatLine + 1);
-		
-		var numElementsPerImage:Int = 7;
-		var numImages:Int = Std.int(lines.length / numElementsPerImage);
-		
-		for (i in 0...numImages)
+		try
 		{
-			var curIndex = i * numElementsPerImage;
+		
+			if (FlxG.assets.exists(description))
+				description = FlxG.assets.getTextUnsafe(description);
 			
-			var name = lines[curIndex++];
-			var rotated = (lines[curIndex++].indexOf("true") >= 0);
-			var angle = rotated ? FlxFrameAngle.ANGLE_90 : FlxFrameAngle.ANGLE_0;
+			var pack:String = StringTools.trim(description);
+			var lines:Array<String> = pack.split("\n");
+		
+			// find the "repeat" option and skip unused data
+			var repeatLine:Int = (lines[3].indexOf("repeat:") > -1) ? 3 : 4;
+			lines.splice(0, repeatLine + 1);
+		
+			var numElementsPerImage:Int = 7;
+			var numImages:Int = Std.int(lines.length / numElementsPerImage);
+		
+			for (i in 0...numImages)
+			{
+				var curIndex = i * numElementsPerImage;
 			
-			var tempString = lines[curIndex++];
-			var size = getDimensions(tempString);
+				var name = lines[curIndex++];
+				var rotated = (lines[curIndex++].indexOf("true") >= 0);
+				var angle = rotated ? FlxFrameAngle.ANGLE_90 : FlxFrameAngle.ANGLE_0;
 			
-			var imageX = size.x;
-			var imageY = size.y;
+				var tempString = lines[curIndex++];
+				var size = getDimensions(tempString);
 			
-			tempString = lines[curIndex++];
-			size = getDimensions(tempString);
+				var imageX = size.x;
+				var imageY = size.y;
 			
-			var imageWidth = size.x;
-			var imageHeight = size.y;
+				tempString = lines[curIndex++];
+				size = getDimensions(tempString);
 			
-			var rect = FlxRect.get(imageX, imageY, imageWidth, imageHeight);
+				var imageWidth = size.x;
+				var imageHeight = size.y;
 			
-			tempString = lines[curIndex++];
-			size = getDimensions(tempString);
+				var rect = FlxRect.get(imageX, imageY, imageWidth, imageHeight);
 			
-			var sourceSize = FlxPoint.get(size.x, size.y);
+				tempString = lines[curIndex++];
+				size = getDimensions(tempString);
 			
-			tempString = lines[curIndex++];
-			size = getDimensions(tempString);
+				var sourceSize = FlxPoint.get(size.x, size.y);
 			
-			tempString = lines[curIndex++];
-			var index = Std.parseInt(tempString.split(':')[1]);
+				tempString = lines[curIndex++];
+				size = getDimensions(tempString);
 			
-			if (index != -1)
-				name += '_$index';
+				tempString = lines[curIndex++];
+				var index = Std.parseInt(tempString.split(':')[1]);
+			
+				if (index != -1)
+					name += '_$index';
 				
-			// this should be how it is, but libgdx's texture packer tool
-			// currently outputs the offset from the bottom left, instead:
-			// var offset = FlxPoint.get(size.x, size.y);
-			// workaround for https://github.com/libgdx/libgdx/issues/4288
-			var offset = FlxPoint.get(size.x, sourceSize.y - size.y - imageHeight);
-			frames.addAtlasFrame(rect, sourceSize, offset, name, angle);
+				// this should be how it is, but libgdx's texture packer tool
+				// currently outputs the offset from the bottom left, instead:
+				// var offset = FlxPoint.get(size.x, size.y);
+				// workaround for https://github.com/libgdx/libgdx/issues/4288
+				var offset = FlxPoint.get(size.x, sourceSize.y - size.y - imageHeight);
+				frames.addAtlasFrame(rect, sourceSize, offset, name, angle);
+			}
+		
+		}
+		catch (e:haxe.Exception)
+		{
+			if (!FlxSafety.assetFailed('libgdx', graphic.assetsKey ?? graphic.key, e))
+				throw e;
 		}
 		
 		return frames;
@@ -248,59 +267,68 @@ class FlxAtlasFrames extends FlxFramesCollection
 			return null;
 			
 		frames = new FlxAtlasFrames(graphic);
-		
-		var data:Access = new Access(xml.getXml().firstElement());
-		
-		final size = FlxRect.get();
-		for (texture in data.nodes.SubTexture)
+		try
 		{
-			if (!texture.has.width && texture.has.w)
-				throw "Sparrow v1 is not supported, use Sparrow v2";
-				
-			var name = texture.att.name;
-			var trimmed = texture.has.frameX;
-			var rotated = (texture.has.rotated && texture.att.rotated == "true");
-			var flipX = (texture.has.flipX && texture.att.flipX == "true");
-			var flipY = (texture.has.flipY && texture.att.flipY == "true");
-			
-			var rect = FlxRect.get(Std.parseFloat(texture.att.x), Std.parseFloat(texture.att.y), Std.parseFloat(texture.att.width),
-				Std.parseFloat(texture.att.height));
-				
-			if (trimmed)
+		
+			var data:Access = new Access(xml.getXml().firstElement());
+		
+			final size = FlxRect.get();
+			for (texture in data.nodes.SubTexture)
 			{
-				size.set(Std.parseInt(texture.att.frameX), Std.parseInt(texture.att.frameY), Std.parseInt(texture.att.frameWidth),
-					Std.parseInt(texture.att.frameHeight));
-			}
-			else
-			{
-				size.set(0, 0, rect.width, rect.height);
-			}
-			
-			var angle = rotated ? FlxFrameAngle.ANGLE_NEG_90 : FlxFrameAngle.ANGLE_0;
-			
-			var offset = FlxPoint.get(-size.x, -size.y);
-			var sourceSize = FlxPoint.get(size.width, size.height);
-			
-			if (rotated && !trimmed)
-				sourceSize.set(size.height, size.width);
+				if (!texture.has.width && texture.has.w)
+					throw "Sparrow v1 is not supported, use Sparrow v2";
 				
-			// Prevents issues caused by adding frames of size 0
-			if (rect.width == 0 || rect.height == 0)
-			{
-				if (!trimmed)
-					size.setSize(1, 1);
+				var name = texture.att.name;
+				var trimmed = texture.has.frameX;
+				var rotated = (texture.has.rotated && texture.att.rotated == "true");
+				var flipX = (texture.has.flipX && texture.att.flipX == "true");
+				var flipY = (texture.has.flipY && texture.att.flipY == "true");
+			
+				var rect = FlxRect.get(Std.parseFloat(texture.att.x), Std.parseFloat(texture.att.y), Std.parseFloat(texture.att.width),
+					Std.parseFloat(texture.att.height));
+				
+				if (trimmed)
+				{
+					size.set(Std.parseInt(texture.att.frameX), Std.parseInt(texture.att.frameY), Std.parseInt(texture.att.frameWidth),
+						Std.parseInt(texture.att.frameHeight));
+				}
+				else
+				{
+					size.set(0, 0, rect.width, rect.height);
+				}
+			
+				var angle = rotated ? FlxFrameAngle.ANGLE_NEG_90 : FlxFrameAngle.ANGLE_0;
+			
+				var offset = FlxPoint.get(-size.x, -size.y);
+				var sourceSize = FlxPoint.get(size.width, size.height);
+			
+				if (rotated && !trimmed)
+					sourceSize.set(size.height, size.width);
+				
+				// Prevents issues caused by adding frames of size 0
+				if (rect.width == 0 || rect.height == 0)
+				{
+					if (!trimmed)
+						size.setSize(1, 1);
 					
-				var frame = frames.addEmptyFrame(size);
+					var frame = frames.addEmptyFrame(size);
 				
-				frame.name = name;
-				frame.offset.copyFrom(offset);
+					frame.name = name;
+					frame.offset.copyFrom(offset);
 				
-				continue;
-			}
+					continue;
+				}
 			
-			frames.addAtlasFrame(rect, sourceSize, offset, name, angle, flipX, flipY);
+				frames.addAtlasFrame(rect, sourceSize, offset, name, angle, flipX, flipY);
+			}
+			size.put();
+		
 		}
-		size.put();
+		catch (e:haxe.Exception)
+		{
+			if (!FlxSafety.assetFailed('sparrow', graphic.assetsKey ?? graphic.key, e))
+				throw e;
+		}
 		
 		return frames;
 	}
@@ -328,26 +356,35 @@ class FlxAtlasFrames extends FlxFramesCollection
 			return null;
 			
 		frames = new FlxAtlasFrames(graphic);
-		
-		final data = xml.getXml();
-		
-		for (sprite in data.firstElement().elements())
+		try
 		{
-			var trimmed = (sprite.exists("oX") || sprite.exists("oY"));
-			var rotated = (sprite.exists("r") && sprite.get("r") == "y");
-			var angle = (rotated) ? FlxFrameAngle.ANGLE_NEG_90 : FlxFrameAngle.ANGLE_0;
-			var name = sprite.get("n");
-			var offset = FlxPoint.get(0, 0);
-			var rect = FlxRect.get(Std.parseInt(sprite.get("x")), Std.parseInt(sprite.get("y")), Std.parseInt(sprite.get("w")), Std.parseInt(sprite.get("h")));
-			var sourceSize = FlxPoint.get(rect.width, rect.height);
-			
-			if (trimmed)
+		
+			final data = xml.getXml();
+		
+			for (sprite in data.firstElement().elements())
 			{
-				offset.set(Std.parseInt(sprite.get("oX")), Std.parseInt(sprite.get("oY")));
-				sourceSize.set(Std.parseInt(sprite.get("oW")), Std.parseInt(sprite.get("oH")));
-			}
+				var trimmed = (sprite.exists("oX") || sprite.exists("oY"));
+				var rotated = (sprite.exists("r") && sprite.get("r") == "y");
+				var angle = (rotated) ? FlxFrameAngle.ANGLE_NEG_90 : FlxFrameAngle.ANGLE_0;
+				var name = sprite.get("n");
+				var offset = FlxPoint.get(0, 0);
+				var rect = FlxRect.get(Std.parseInt(sprite.get("x")), Std.parseInt(sprite.get("y")), Std.parseInt(sprite.get("w")), Std.parseInt(sprite.get("h")));
+				var sourceSize = FlxPoint.get(rect.width, rect.height);
 			
-			frames.addAtlasFrame(rect, sourceSize, offset, name, angle);
+				if (trimmed)
+				{
+					offset.set(Std.parseInt(sprite.get("oX")), Std.parseInt(sprite.get("oY")));
+					sourceSize.set(Std.parseInt(sprite.get("oW")), Std.parseInt(sprite.get("oH")));
+				}
+			
+				frames.addAtlasFrame(rect, sourceSize, offset, name, angle);
+			}
+		
+		}
+		catch (e:haxe.Exception)
+		{
+			if (!FlxSafety.assetFailed('texturepacker-xml', graphic.assetsKey ?? graphic.key, e))
+				throw e;
 		}
 		
 		return frames;
@@ -377,25 +414,34 @@ class FlxAtlasFrames extends FlxFramesCollection
 			return null;
 			
 		frames = new FlxAtlasFrames(graphic);
-		
-		if (FlxG.assets.exists(Description))
-			Description = FlxG.assets.getTextUnsafe(Description);
-			
-		var pack = StringTools.trim(Description);
-		var lines:Array<String> = pack.split("\n");
-		
-		for (i in 0...lines.length)
+		try
 		{
-			var currImageData = lines[i].split("=");
-			var name = StringTools.trim(currImageData[0]);
-			var currImageRegion = StringTools.trim(currImageData[1]).split(" ");
+		
+			if (FlxG.assets.exists(Description))
+				Description = FlxG.assets.getTextUnsafe(Description);
 			
-			var rect = FlxRect.get(Std.parseInt(currImageRegion[0]), Std.parseInt(currImageRegion[1]), Std.parseInt(currImageRegion[2]),
-				Std.parseInt(currImageRegion[3]));
-			var sourceSize = FlxPoint.get(rect.width, rect.height);
-			var offset = FlxPoint.get();
+			var pack = StringTools.trim(Description);
+			var lines:Array<String> = pack.split("\n");
+		
+			for (i in 0...lines.length)
+			{
+				var currImageData = lines[i].split("=");
+				var name = StringTools.trim(currImageData[0]);
+				var currImageRegion = StringTools.trim(currImageData[1]).split(" ");
 			
-			frames.addAtlasFrame(rect, sourceSize, offset, name, FlxFrameAngle.ANGLE_0);
+				var rect = FlxRect.get(Std.parseInt(currImageRegion[0]), Std.parseInt(currImageRegion[1]), Std.parseInt(currImageRegion[2]),
+					Std.parseInt(currImageRegion[3]));
+				var sourceSize = FlxPoint.get(rect.width, rect.height);
+				var offset = FlxPoint.get();
+			
+				frames.addAtlasFrame(rect, sourceSize, offset, name, FlxFrameAngle.ANGLE_0);
+			}
+		
+		}
+		catch (e:haxe.Exception)
+		{
+			if (!FlxSafety.assetFailed('spritesheetpacker', graphic.assetsKey ?? graphic.key, e))
+				throw e;
 		}
 		
 		return frames;

@@ -1,5 +1,6 @@
 package flixel;
 
+import flixel.system.FlxSafety;
 import flixel.FlxBasic.IFlxBasic;
 import flixel.animation.FlxAnimationController;
 import flixel.graphics.FlxGraphic;
@@ -520,8 +521,15 @@ class FlxSprite extends FlxObject
 	{
 		var graph:FlxGraphic = FlxG.bitmap.add(graphic, unique, key);
 		if (graph == null)
-			return this;
-			
+		{
+			if (!FlxSafety.enabled || !FlxSafety.missingAssets)
+				return this;
+			graph = FlxSafety.getMissingGraphic(frameWidth, frameHeight);
+			animated = false;
+			frameWidth = 0;
+			frameHeight = 0;
+		}
+		
 		if (frameWidth == 0)
 		{
 			frameWidth = animated ? graph.height : graph.width;

@@ -190,7 +190,10 @@ class FlxAnimationController implements IFlxDestroyable
 	@:allow(flixel.animation.FlxAnimation)
 	function getFrameDuration(index:Int)
 	{
-		return _sprite.frames.frames[index].duration;
+		if (_sprite == null || _sprite.frames == null)
+			return 0.0;
+		final frame = _sprite.frames.frames[index];
+		return frame != null ? frame.duration : 0.0;
 	}
 	
 	function clearPrerotated():Void

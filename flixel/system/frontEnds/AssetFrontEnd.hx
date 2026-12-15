@@ -1,5 +1,6 @@
 package flixel.system.frontEnds;
 
+import flixel.system.FlxSafety;
 import flixel.FlxG;
 import flixel.system.FlxAssets;
 import flixel.system.debug.log.LogStyle;
@@ -197,6 +198,8 @@ class AssetFrontEnd
 		}
 		
 		log('Could not find a $type asset with ID \'$id\'.');
+		if (logStyle == FlxG.log.styles.error)
+			FlxSafety.assetMissing(Std.string(type), id);
 		return null;
 	}
 	
@@ -408,6 +411,8 @@ class AssetFrontEnd
 		if (!exists(extid, SOUND))
 		{
 			FlxG.log.advanced('Could not find a SOUND asset with ID \'$extid\'.', logStyle ?? LogStyle.ERROR);
+			if (logStyle == null || logStyle == FlxG.log.styles.error)
+				FlxSafety.assetMissing('SOUND', extid);
 			return null;
 		}
 		#else
