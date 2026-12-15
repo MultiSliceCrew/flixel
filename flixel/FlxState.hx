@@ -1,6 +1,7 @@
 package flixel;
 
 import flixel.group.FlxContainer;
+import flixel.system.FlxSafety;
 import flixel.util.FlxColor;
 import flixel.util.FlxDestroyUtil;
 import flixel.util.FlxSignal;
@@ -165,8 +166,28 @@ class FlxState extends FlxContainer
 			if (!subState._created)
 			{
 				subState._created = true;
-				subState.create();
-				
+				if (FlxSafety.enabled && FlxSafety.safeStateSwitch)
+				{
+					final opening:FlxSubState = subState;
+					try
+					{
+						opening.create();
+					}
+					catch (e:haxe.Exception)
+					{
+						FlxSafety.subStateFailed(Type.getClassName(Type.getClass(opening)), e);
+						subState = null;
+						try
+						{
+							opening.destroy();
+						}
+						catch (_:haxe.Exception) {}
+						return;
+					}
+				}
+				else
+					subState.create();
+
 #if FLX_AWAIT_PRESENT
 				if (subState.awaitForPresentOnSwitch)
 					FlxG.stage.context3D?.awaitForPresent();

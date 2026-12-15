@@ -1,6 +1,7 @@
 package flixel;
 
 import flixel.graphics.tile.FlxDrawBaseItem;
+import flixel.system.FlxSafety;
 import flixel.system.FlxSplash;
 import flixel.util.FlxArrayUtil;
 import flixel.util.FlxDestroyUtil;
@@ -540,22 +541,45 @@ class FlxGame extends Sprite
 		
 		// Destroy the old state (if there is an old state)
 		if (_state != null)
-			_state.destroy();
-			
+		{
+			if (FlxSafety.enabled && FlxSafety.safeStateSwitch)
+			{
+				final oldState:FlxState = _state;
+				try
+				{
+					oldState.destroy();
+				}
+				catch (e:haxe.Exception)
+				{
+					FlxSafety.stateFailed(Type.getClassName(Type.getClass(oldState)), DESTROY, e, 0);
+				}
+			}
+			else
+				_state.destroy();
+		}
+
 		// we need to clear bitmap cache only after previous state is destroyed, which will reset useCount for FlxGraphic objects
 		FlxG.bitmap.clearCache();
 		
 		// Finally assign and create the new state
-		_state = _nextState.createInstance();
-		_state._constructor = _nextState.getConstructor();
-		_nextState = null;
-		
-		if (_gameJustStarted)
-			FlxG.signals.preGameStart.dispatch();
-			
-		FlxG.signals.preStateCreate.dispatch(_state);
-		
-		_state.create();
+		if (FlxSafety.enabled && FlxSafety.safeStateSwitch)
+		{
+			if (!createStateSafely())
+				return;
+		}
+		else
+		{
+			_state = _nextState.createInstance();
+			_state._constructor = _nextState.getConstructor();
+			_nextState = null;
+
+			if (_gameJustStarted)
+				FlxG.signals.preGameStart.dispatch();
+
+			FlxG.signals.preStateCreate.dispatch(_state);
+
+			_state.create();
+		}
 		
 #if FLX_AWAIT_PRESENT
 		if (_state.awaitForPresentOnSwitch)
@@ -572,6 +596,55 @@ class FlxGame extends Sprite
 		FlxG.signals.postStateSwitch.dispatch();
 	}
 	
+	var _stateFallbacks:Int = 0;
+
+	function createStateSafely():Bool
+	{
+		final next:NextState = _nextState;
+		_nextState = null;
+		var stateName:String = 'UnknownState';
+		try
+		{
+			_state = next.createInstance();
+			stateName = Type.getClassName(Type.getClass(_state));
+			_state._constructor = next.getConstructor();
+
+			if (_gameJustStarted)
+				FlxG.signals.preGameStart.dispatch();
+
+			FlxG.signals.preStateCreate.dispatch(_state);
+
+			_state.create();
+		}
+		catch (e:haxe.Exception)
+		{
+			final fallback:Null<NextState> = FlxSafety.stateFailed(stateName, CREATE, e, _stateFallbacks);
+			if (fallback == null)
+			{
+				_stateFallbacks = 0;
+				throw e;
+			}
+
+			if (_state != null)
+			{
+				final broken:FlxState = _state;
+				try
+				{
+					broken.destroy();
+				}
+				catch (_:haxe.Exception) {}
+			}
+			_state = null;
+
+			_stateFallbacks++;
+			_nextState = fallback;
+			switchState();
+			return false;
+		}
+		_stateFallbacks = 0;
+		return true;
+	}
+
 	function gameStart()
 	{
 		FlxG.signals.postGameStart.dispatch();
