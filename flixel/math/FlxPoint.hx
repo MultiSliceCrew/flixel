@@ -69,22 +69,22 @@ import openfl.geom.Point;
  * Otherwise, the remainging points will become garbage, adding to the
  * heap, potentially triggering a garbage collection when you don't want.
  */
-@:forward abstract FlxPoint(FlxBasePoint) to FlxBasePoint from FlxBasePoint
+@:forward abstract FlxPoint(FlxBasePoint) to FlxBasePoint from FlxBasePoint 
 {
+	
 	/**
 	 * Vector components less than this are considered zero, to account for rounding errors
 	 */
 	public static inline var EPSILON:Float = 0.0000001;
-	
 	public static inline var EPSILON_SQUARED:Float = EPSILON * EPSILON;
 	
 	/**
 	 * Vector lengths less than this are considered zero, to account for rounding errors
 	 */
 	public static inline var EPSILON_LENGTH:Float = EPSILON * FlxMath.SQUARE_ROOT_OF_TWO;
-	
+
 	static var _point1 = new FlxPoint();
-	
+
 	/**
 	 * Recycle or create new FlxPoint.
 	 * Be sure to put() them back into the pool after you're done with them!
@@ -96,7 +96,7 @@ import openfl.geom.Point;
 	{
 		return FlxBasePoint.get(x, y);
 	}
-	
+
 	/**
 	 * Recycle or create a new FlxPoint which will automatically be released
 	 * to the pool when passed into a flixel function.
@@ -109,7 +109,7 @@ import openfl.geom.Point;
 	{
 		return FlxBasePoint.weak(x, y);
 	}
-	
+
 	/**
 	 * Operator that adds two points, returning a new point.
 	 */
@@ -122,7 +122,7 @@ import openfl.geom.Point;
 		b.putWeak();
 		return result;
 	}
-	
+
 	/**
 	 * Operator that subtracts two points, returning a new point.
 	 */
@@ -135,7 +135,7 @@ import openfl.geom.Point;
 		b.putWeak();
 		return result;
 	}
-	
+
 	/**
 	 * Operator that scales a point by float, returning a new point.
 	 */
@@ -148,6 +148,7 @@ import openfl.geom.Point;
 		a.putWeak();
 		return result;
 	}
+
 	
 	/**
 	 * Operator that divides a point by float, returning a new point.
@@ -160,7 +161,7 @@ import openfl.geom.Point;
 		a.putWeak();
 		return result;
 	}
-	
+
 	/**
 	 * Operator that adds the right point to the left point, returning the left point instance.
 	 */
@@ -170,7 +171,7 @@ import openfl.geom.Point;
 	{
 		return a.add(b);
 	}
-	
+
 	/**
 	 * Operator that subtracts the right point from the left point, returning the left point instance.
 	 */
@@ -180,7 +181,7 @@ import openfl.geom.Point;
 	{
 		return a.subtract(b);
 	}
-	
+
 	/**
 	 * Operator that scales a point by float, returning the same point instance.
 	 */
@@ -190,6 +191,7 @@ import openfl.geom.Point;
 	{
 		return a.scale(b);
 	}
+
 	
 	/**
 	 * Operator that adds two points, returning a new point.
@@ -203,7 +205,7 @@ import openfl.geom.Point;
 		a.putWeak();
 		return result;
 	}
-	
+
 	/**
 	 * Operator that subtracts two points, returning a new point.
 	 */
@@ -215,7 +217,7 @@ import openfl.geom.Point;
 		a.putWeak();
 		return result;
 	}
-	
+
 	/**
 	 * Operator that subtracts two points, returning a new point.
 	 */
@@ -227,7 +229,7 @@ import openfl.geom.Point;
 		b.putWeak();
 		return result;
 	}
-	
+
 	/**
 	 * Operator that adds the right point to the left point, returning the left point instance.
 	 */
@@ -237,7 +239,7 @@ import openfl.geom.Point;
 	{
 		return a.add(b.x, b.y);
 	}
-	
+
 	/**
 	 * Operator that subtracts the right point from the left point, returning the left point instance.
 	 */
@@ -247,61 +249,61 @@ import openfl.geom.Point;
 	{
 		return a.subtract(b.x, b.y);
 	}
-	
+
 	// Without these delegates we have to say `this.x` everywhere.
 	public var x(get, set):Float;
 	public var y(get, set):Float;
-	
+
 	/**
 	 * The horizontal component of the unit point
 	 */
 	public var dx(get, never):Float;
-	
+
 	/**
 	 * The vertical component of the unit point
 	 */
 	public var dy(get, never):Float;
-	
+
 	/**
 	 * Length of the point
 	 */
 	public var length(get, set):Float;
-	
+
 	/**
 	 * length of the point squared
 	 */
 	public var lengthSquared(get, never):Float;
-	
+
 	/**
 	 * The angle formed by the point with the horizontal axis (in degrees)
 	 */
 	public var degrees(get, set):Float;
-	
+
 	/**
 	 * The angle formed by the point with the horizontal axis (in radians)
 	 */
 	public var radians(get, set):Float;
-	
+
 	/**
 	 * The horizontal component of the right normal of the point
 	 */
 	public var rx(get, never):Float;
-	
+
 	/**
 	 * The vertical component of the right normal of the point
 	 */
 	public var ry(get, never):Float;
-	
+
 	/**
 	 * The horizontal component of the left normal of the point
 	 */
 	public var lx(get, never):Float;
-	
+
 	/**
 	 * The vertical component of the left normal of the point
 	 */
 	public var ly(get, never):Float;
-	
+
 	public inline function new(x:Float = 0, y:Float = 0)
 	{
 		this = FlxPoint.get(x, y);
@@ -322,12 +324,12 @@ import openfl.geom.Point;
 	{
 		return set(FlxMath.smoothLerpPrecision(x, targetX, elapsed, duration, precision), FlxMath.smoothLerpPrecision(y, targetY, elapsed, duration, precision));
 	}
-
+	
 	public function decayTo(targetX:Float, targetY:Float, halfLife:Float, elapsed:Float):FlxPoint
 	{
 		return set(FlxMath.decay(x, targetX, halfLife, elapsed), FlxMath.decay(y, targetY, halfLife, elapsed));
 	}
-
+	
 	/**
 	 * Set the coordinates of this point object.
 	 *
@@ -370,7 +372,7 @@ import openfl.geom.Point;
 	{
 		return set(this.x + x, this.y + y);
 	}
-	
+
 	/**
 	 * Adds the coordinates of another point to the coordinates of this point.
 	 * @since 6.0.0
@@ -403,12 +405,12 @@ import openfl.geom.Point;
 	 * @param   point  The point to add to this point
 	 * @return  This point.
 	 */
-	@:deprecated("addPoint is deprecated, use add(point), instead") // 6.1.2
+	@:deprecated("addPoint is deprecated, use add(point), instead")// 6.1.2
 	public inline function addPoint(point:FlxPoint):FlxPoint
 	{
 		return add(point);
 	}
-	
+
 	/**
 	 * Subtracts from the coordinates of this point.
 	 *
@@ -420,7 +422,7 @@ import openfl.geom.Point;
 	{
 		return set(this.x - x, this.y - y);
 	}
-	
+
 	/**
 	 * Subtracts the coordinates of another point from the coordinates of this point.
 	 * @since 6.0.0
@@ -434,7 +436,7 @@ import openfl.geom.Point;
 		point.putWeak();
 		return this;
 	}
-	
+
 	/**
 	 * Subtracts the coordinates of another point from the coordinates of this point.
 	 * @since 6.0.0
@@ -447,21 +449,21 @@ import openfl.geom.Point;
 		subtract(point.x, point.y);
 		return this;
 	}
-	
+
 	/**
 	 * Subtracts the coordinates of another point from the coordinates of this point.
 	 *
 	 * @param   point  The point to subtract from this point
 	 * @return  This point.
 	 */
-	@:deprecated("subtractPoint is deprecated, use subtract(point), instead") // 6.1.2
+	@:deprecated("subtractPoint is deprecated, use subtract(point), instead")// 6.1.2
 	public inline function subtractPoint(point:FlxPoint):FlxPoint
 	{
 		subtract(point.x, point.y);
 		point.putWeak();
 		return this;
 	}
-	
+
 	/**
 	 * Scale this point.
 	 *
@@ -509,21 +511,21 @@ import openfl.geom.Point;
 	{
 		return scale(point.x, point.y);
 	}
-	
+
 	/**
 	 * Scale this point by another point.
 	 *
 	 * @param   point  The x and y scale coefficient
 	 * @return  scaled point
 	 */
-	@:deprecated("scalePoint is deprecated, use scale(point), instead") // 6.1.2
+	@:deprecated("scalePoint is deprecated, use scale(point), instead")// 6.1.2
 	public inline function scalePoint(point:FlxPoint):FlxPoint
 	{
 		scale(point.x, point.y);
 		point.putWeak();
 		return this;
 	}
-	
+
 	/**
 	 * Returns scaled copy of this point.
 	 *
@@ -534,7 +536,7 @@ import openfl.geom.Point;
 	{
 		return clone().scale(k);
 	}
-	
+
 	/**
 	 * Return new point which equals to sum of this point and passed p point.
 	 *
@@ -545,7 +547,7 @@ import openfl.geom.Point;
 	{
 		return clone().add(p);
 	}
-	
+
 	/**
 	 * Returns new point which is result of subtraction of p point from this point.
 	 *
@@ -556,7 +558,7 @@ import openfl.geom.Point;
 	{
 		return clone().subtract(p);
 	}
-	
+
 	/**
 	 * Helper function, just copies the values from the specified point.
 	 *
@@ -569,7 +571,7 @@ import openfl.geom.Point;
 		p.putWeak();
 		return this;
 	}
-	
+
 	/**
 	 * Helper function, just copies the values from the specified Flash point.
 	 * @since 6.0.0
@@ -581,19 +583,19 @@ import openfl.geom.Point;
 	{
 		return set(p.x, p.y);
 	}
-	
+
 	/**
 	 * Helper function, just copies the values from the specified Flash point.
 	 *
 	 * @param   p  Any Point.
 	 * @return  A reference to itself.
 	 */
-	@:deprecated("copyFromFlash is deprecated, use copyFrom, instead") // 6.1.2
+	@:deprecated("copyFromFlash is deprecated, use copyFrom, instead")// 6.1.2
 	public inline function copyFromFlash(p:Point):FlxPoint
 	{
 		return set(p.x, p.y);
 	}
-	
+
 	/**
 	 * Helper function, just copies the values from this point to the specified point.
 	 *
@@ -608,7 +610,7 @@ import openfl.geom.Point;
 		}
 		return p.set(x, y);
 	}
-	
+
 	/**
 	 * Helper function, just copies the values from this point to the specified Flash point.
 	 * @since 6.0.0
@@ -622,19 +624,19 @@ import openfl.geom.Point;
 		p.y = y;
 		return p;
 	}
-	
+
 	/**
 	 * Helper function, just copies the values from this point to the specified Flash point.
 	 *
 	 * @param   p  Any Point.
 	 * @return  A reference to the altered point parameter.
 	 */
-	@:deprecated("copyToFlash is deprecated, use copyTo, instead") // 6.1.2
+	@:deprecated("copyToFlash is deprecated, use copyTo, instead")// 6.1.2
 	public inline function copyToFlash(?p:Point):Point
 	{
 		return copyTo(p != null ? p : new Point());
 	}
-	
+
 	/**
 	 * Helper function, just increases the values of the specified Flash point by the values of this point.
 	 *
@@ -645,10 +647,10 @@ import openfl.geom.Point;
 	{
 		p.x += x;
 		p.y += y;
-		
+
 		return p;
 	}
-	
+
 	/**
 	 * Helper function, just decreases the values of the specified Flash point by the values of this point.
 	 *
@@ -659,10 +661,10 @@ import openfl.geom.Point;
 	{
 		p.x -= x;
 		p.y -= y;
-		
+
 		return p;
 	}
-	
+
 	/**
 	 * Rounds x and y using Math.floor()
 	 */
@@ -670,7 +672,7 @@ import openfl.geom.Point;
 	{
 		return set(Math.floor(x), Math.floor(y));
 	}
-	
+
 	/**
 	 * Rounds x and y using Math.ceil()
 	 */
@@ -678,7 +680,7 @@ import openfl.geom.Point;
 	{
 		return set(Math.ceil(x), Math.ceil(y));
 	}
-	
+
 	/**
 	 * Rounds x and y using Math.round()
 	 */
@@ -686,7 +688,7 @@ import openfl.geom.Point;
 	{
 		return set(Math.round(x), Math.round(y));
 	}
-	
+
 	/**
 	 * Returns true if this point is within the given rectangular bounds
 	 *
@@ -700,7 +702,7 @@ import openfl.geom.Point;
 	{
 		return FlxMath.pointInCoordinates(this.x, this.y, x, y, width, height);
 	}
-	
+
 	/**
 	 * Returns true if this point is within the given rectangular block
 	 *
@@ -711,7 +713,7 @@ import openfl.geom.Point;
 	{
 		return FlxMath.pointInFlxRect(x, y, rect);
 	}
-	
+
 	/**
 	 * Rotates this point clockwise in 2D space around another point by the given radians.
 	 * Note: To rotate a point around 0,0 you can use `p.radians += angle`
@@ -729,7 +731,7 @@ import openfl.geom.Point;
 		pivot.putWeak();
 		return this;
 	}
-	
+
 	/**
 	 * Rotates this point clockwise in 2D space around another point by the given degrees.
 	 * Note: To rotate a point around 0,0 you can use `p.degrees += angle`
@@ -743,7 +745,7 @@ import openfl.geom.Point;
 	{
 		return pivotRadians(pivot, degrees * FlxAngle.TO_RAD);
 	}
-	
+
 	/**
 	 * Calculate the distance to another point.
 	 *
@@ -792,7 +794,7 @@ import openfl.geom.Point;
 	{
 		return (this.x - x) * (this.x - x) + (this.y - y) * (this.y - y);
 	}
-	
+
 	/**
 	 * Calculates the angle from this to another point.
 	 * If the point is straight right of this, 0 is returned.
@@ -805,7 +807,7 @@ import openfl.geom.Point;
 	{
 		return FlxAngle.radiansFromOrigin(point.x - x, point.y - y);
 	}
-	
+
 	/**
 	 * Calculates the angle from another point to this.
 	 * If this is straight right of the point, 0 is returned.
@@ -818,7 +820,7 @@ import openfl.geom.Point;
 	{
 		return point.radiansTo(this);
 	}
-	
+
 	/**
 	 * Calculates the angle from this to another point.
 	 * If the point is straight right of this, 0 is returned.
@@ -831,7 +833,7 @@ import openfl.geom.Point;
 	{
 		return FlxAngle.degreesFromOrigin(point.x - x, point.y - y);
 	}
-	
+
 	/**
 	 * Calculates the angle from another point to this.
 	 * If this is straight right of the point, 0 is returned.
@@ -844,7 +846,7 @@ import openfl.geom.Point;
 	{
 		return point.degreesTo(this);
 	}
-	
+
 	/**
 	 * Applies transformation matrix to this point
 	 * @param   matrix  transformation matrix
@@ -854,126 +856,177 @@ import openfl.geom.Point;
 	{
 		var x1 = x * matrix.a + y * matrix.c + matrix.tx;
 		var y1 = x * matrix.b + y * matrix.d + matrix.ty;
-		
+
 		return set(x1, y1);
 	}
 	
 	/**
-	 * Short for dot product.
-	 *
-	 * @param   p  point to multiply
-	 * @return  dot product of two points
+	 * Dot product between two vectors
 	 */
-	public inline function dot(p:FlxPoint):Float
+	@:deprecated("dotProduct is deprecated, use a.dot(b), instead")
+	public inline function dotProduct(v:FlxPoint):Float
 	{
-		return dotProduct(p);
+		final value = dot(v.x, v.y);
+		v.putWeak();
+		return value;
 	}
 	
 	/**
-	 * Dot product between two points.
-	 *
-	 * @param   p  point to multiply
-	 * @return  dot product of two points
+	 * Dot product between two vectors
 	 */
-	public inline function dotProduct(p:FlxPoint):Float
+	overload public inline extern function dot(v:FlxPoint):Float
 	{
-		var dp = dotProductWeak(p);
-		p.putWeak();
-		return dp;
+		final result = dot(v.x, v.y);
+		v.putWeak();
+		return result;
 	}
 	
 	/**
-	 * Dot product between two points.
-	 * Meant for internal use, does not call putWeak.
-	 *
-	 * @param   p  point to multiply
-	 * @return  dot product of two points
+	 * Dot product between two vectors
+	 * 
+	 * @param   vx  The x component of the vector to multiply
+	 * @param   vy  The y component of the vector to multiply
+	 * 
+	 * @since 6.3.0
 	 */
-	inline function dotProductWeak(p:FlxPoint):Float
+	overload public inline extern function dot(vx:Float, vy:Float):Float
 	{
-		return dotProductXY(p.x, p.y);
+		return this.x * vx + this.y * vy;
 	}
 	
-	inline function dotProductXY(x:Float, y:Float):Float
+	/**
+	 * Dot product divided by the length of the two vectors
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function dotUnit(v:FlxPoint):Float
 	{
-		return this.x * x + this.y * y;
+		final result = dotUnit(v.x, v.y);
+		v.putWeak();
+		return result;
+	}
+	
+	/**
+	 * Dot product divided by the length of the two vectors
+	 * 
+	 * @param   vx  The x component of the vector to multiply
+	 * @param   vy  The y component of the vector to multiply
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function dotUnit(vx:Float, vy:Float):Float
+	{
+		return if (isZero() || (vx == 0 && vy == 0))
+			0;
+		else
+			dot(vx, vy) / length / Math.sqrt(vx * vx + vy * vy);
 	}
 	
 	/**
 	 * Dot product of points with normalization of the second point.
 	 *
-	 * @param   p  point to multiply
+	 * @param   v  Vector to multiply
 	 * @return  dot product of two points
 	 */
-	public inline function dotProdWithNormalizing(p:FlxPoint):Float
+	@:deprecated("dotProdWithNormalizing is deprecated use dotUnit, instead")
+	public inline function dotProdWithNormalizing(v:FlxPoint):Float
 	{
-		final length = p.length;
-		final result = length < EPSILON_LENGTH ? 0 : dotProductXY(p.x / length, p.y / length);
-		p.putWeak();
+		return dotUnit(v);
+	}
+	
+	/**
+	 * Dot product of this and the target's lefthand normal
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function dotNormal(v:FlxPoint):Float
+	{
+		final result = dotNormal(v.x, v.y);
+		v.putWeak();
 		return result;
 	}
 	
 	/**
-	 * Check the perpendicularity of two points.
-	 *
-	 * @param   p  point to check
-	 * @return  true - if they are perpendicular
+	 * Dot product of this and the target's lefthand normal
+	 * 
+	 * @since 6.3.0
 	 */
-	public inline function isPerpendicular(p:FlxPoint):Bool
+	overload public inline extern function dotNormal(vx:Float, vy:Float):Float
 	{
-		return Math.abs(dotProduct(p)) < EPSILON_SQUARED;
+		return dot(vy, -vx);
 	}
 	
 	/**
-	 * Find the length of cross product between two points.
-	 *
-	 * @param   p  point to multiply
-	 * @return  the length of cross product of two points
+	 * Dot product of this lefthand normal and the target vector.
 	 */
-	public inline function crossProductLength(p:FlxPoint):Float
+	@:deprecated("perpProduct is deprecated, use dotNormal, instead")
+	overload public inline extern function perpProduct(v:FlxPoint):Float
 	{
-		var cp = crossProductLengthWeak(p);
-		p.putWeak();
-		return cp;
+		final result = lx * v.x + ly * v.y;
+		v.putWeak();
+		return result;
 	}
 	
 	/**
-	 * Find the length of cross product between two points.
-	 * Meant for internal use, does not call putWeak.
-	 *
-	 * @param   p  point to multiply
-	 * @return  the length of cross product of two points
+	 * Check the perpendicularity of two vectors.
 	 */
-	inline function crossProductLengthWeak(p:FlxPoint):Float
+	overload public inline extern function isPerpendicular(v:FlxPoint):Bool
 	{
-		return x * p.y - y * p.x;
+		final result = isPerpendicular(v.x, v.y);
+		v.putWeak();
+		return result;
 	}
 	
 	/**
-	 * Check for parallelism of two points.
-	 *
-	 * @param   p  point to check
-	 * @return  true - if they are parallel
+	 * Check the perpendicularity of two vectors.
+	 * 
+	 * @since 6.3.0
 	 */
-	public inline function isParallel(p:FlxPoint):Bool
+	overload public inline extern function isPerpendicular(vx:Float, vy:Float):Bool
 	{
-		var pp = isParallelWeak(p);
-		p.putWeak();
-		return pp;
+		return Math.abs(dot(vx, vy)) < EPSILON_SQUARED;
 	}
 	
 	/**
-	 * Check for parallelism of two points.
-	 * Meant for internal use, does not call putWeak.
-	 *
-	 * @param   p  point to check
-	 * @return  true - if they are parallel
+	 * Find the length of cross product between two vectors.
 	 */
-	inline function isParallelWeak(p:FlxPoint):Bool
+	overload public inline extern function crossProductLength(v:FlxPoint):Float
 	{
-		return Math.abs(crossProductLengthWeak(p)) < EPSILON_SQUARED;
+		final result = crossProductLength(v.x, v.y);
+		v.putWeak();
+		return result;
 	}
-	
+
+	/**
+	 * Find the length of cross product between two vectors.
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function crossProductLength(vx:Float, vy:Float):Float
+	{
+		return this.x * vy - this.y * vx;
+	}
+
+	/**
+	 * Check for parallelism of two vectors.
+	 */
+	overload public inline extern function isParallel(v:FlxPoint):Bool
+	{
+		final result = isParallel(v.x, v.y);
+		v.putWeak();
+		return result;
+	}
+
+	/**
+	 * Check for parallelism of two vectors.
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern  function isParallel(vx:Float, vy:Float):Bool
+	{
+		return Math.abs(crossProductLength(vx, vy)) < EPSILON_SQUARED;
+	}
+
 	/**
 	 * Check if this point has zero length.
 	 *
@@ -984,7 +1037,7 @@ import openfl.geom.Point;
 		// i.e: x*x < EPSILON_SQUARED && y*y < EPSILON_SQUARED;
 		return lengthSquared < 2 * EPSILON_SQUARED;
 	}
-	
+
 	/**
 	 * point reset
 	 */
@@ -992,7 +1045,7 @@ import openfl.geom.Point;
 	{
 		return set(0, 0);
 	}
-	
+
 	/**
 	 * Normalization of the point (reduction to unit length)
 	 */
@@ -1004,7 +1057,7 @@ import openfl.geom.Point;
 		}
 		return scale(1 / length);
 	}
-	
+
 	/**
 	 * Check the point for unit length
 	 */
@@ -1012,7 +1065,7 @@ import openfl.geom.Point;
 	{
 		return Math.abs(lengthSquared - 1) < EPSILON_SQUARED;
 	}
-	
+
 	/**
 	 * Rotate the point for a given angle.
 	 *
@@ -1025,7 +1078,7 @@ import openfl.geom.Point;
 		var c:Float = Math.cos(rads);
 		return set(x * c - y * s, x * s + y * c);
 	}
-	
+
 	/**
 	 * Rotate the point for a given angle.
 	 *
@@ -1036,7 +1089,7 @@ import openfl.geom.Point;
 	{
 		return rotateByRadians(degs * FlxAngle.TO_RAD);
 	}
-	
+
 	/**
 	 * Rotate the point with the values of sine and cosine of the angle of rotation.
 	 *
@@ -1048,7 +1101,7 @@ import openfl.geom.Point;
 	{
 		return set(x * cos - y * sin, x * sin + y * cos);
 	}
-	
+
 	/**
 	 * Sets the polar coordinates of the point
 	 *
@@ -1062,7 +1115,7 @@ import openfl.geom.Point;
 	{
 		return set(length * Math.cos(radians), length * Math.sin(radians));
 	}
-	
+
 	/**
 	 * Sets the polar coordinates of the point
 	 *
@@ -1076,33 +1129,29 @@ import openfl.geom.Point;
 	{
 		return setPolarRadians(length, degrees * FlxAngle.TO_RAD);
 	}
-	
+
 	/**
-	 * Right normal of the point
+	 * Righthand normal of the point
 	 */
-	public function rightNormal(?p:FlxPoint):FlxPoint
+	public inline function rightNormal(?result:FlxPoint):FlxPoint
 	{
-		if (p == null)
-		{
-			p = get();
-		}
-		p.set(rx, ry);
-		return p;
+		if (result == null)
+			result = get();
+		
+		return result.set(rx, ry);
 	}
-	
+
 	/**
-	 * Left normal of the point
+	 * Lefthand normal of the point
 	 */
-	public function leftNormal(?p:FlxPoint):FlxPoint
+	public inline function leftNormal(?result:FlxPoint):FlxPoint
 	{
-		if (p == null)
-		{
-			p = get();
-		}
-		p.set(lx, ly);
-		return p;
+		if (result == null)
+			result = get();
+		
+		return result.set(lx, ly);
 	}
-	
+
 	/**
 	 * Change direction of the point to opposite
 	 */
@@ -1110,100 +1159,129 @@ import openfl.geom.Point;
 	{
 		return set(x * -1, y * -1);
 	}
-	
+
 	public inline function negateNew(?result:FlxPoint):FlxPoint
 	{
 		return clone(result).negate();
 	}
-	
+
 	/**
-	 * The projection of this point to point that is passed as an argument
-	 * (without modifying the original point!).
+	 * Projects this vector onto the target vector.
+	 * Returns a new instance, without modifying the originals
 	 *
-	 * @param   p     point to project
-	 * @param   proj  optional argument - result point
-	 * @return  projection of the point
+	 * @param   v       Vector to project
+	 * @param   result  An optional vector for the result
 	 */
-	public function projectTo(p:FlxPoint, ?proj:FlxPoint):FlxPoint
+	overload public inline extern function projectTo(v:FlxPoint, ?result:FlxPoint):FlxPoint
 	{
-		var dp:Float = dotProductWeak(p);
-		var lenSq:Float = p.lengthSquared;
-		
-		if (proj == null)
-		{
-			proj = get();
-		}
-		
-		proj.set(dp * p.x / lenSq, dp * p.y / lenSq);
-		p.putWeak();
-		return proj;
+		result = projectTo(v.x, v.y, result);
+		v.putWeak();
+		return result;
 	}
 	
 	/**
-	 * Projecting this point on the normalized point p.
+	 * Projects this vector onto the target vector.
+	 * Returns a new instance, without modifying the originals
+	 * 
+	 * @param   vx      The x component of the vector being projected to
+	 * @param   vy      The y component of the vector being projected to
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function projectTo(vx:Float, vy:Float, ?result:FlxPoint):FlxPoint
+	{
+		if (result == null)
+			result = get();
+		
+		final scalar = dot(vx, vy) / (vx * vx + vy * vy);
+		return result.set(scalar * vx, scalar * vy);
+	}
+	
+	/**
+	 * Projects this vector onto the target unit vector.
+	 * Returns a new instance, without modifying the originals
 	 *
-	 * @param   p     this point has to be normalized, ie have unit length
-	 * @param   proj  optional argument - result point
-	 * @return  projection of the point
+	 * @param   unit    The unit vector being projected to
+	 * @param   result  An optional vector for the result
 	 */
-	public function projectToNormalized(p:FlxPoint, ?proj:FlxPoint):FlxPoint
+	@:deprecated("projectToNormalized is deprecated, use projectToUnit")
+	public inline function projectToNormalized(unit:FlxPoint, ?result:FlxPoint):FlxPoint
 	{
-		proj = projectToNormalizedWeak(p, proj);
-		p.putWeak();
-		return proj;
+		return projectToUnit(unit.x, unit.y, result);
 	}
 	
 	/**
-	 * Projecting this point on the normalized point p.
-	 * Meant for internal use, does not call putWeak.
+	 * Projects this vector onto the target unit vector. Faster than `projectTo`.
+	 * Returns a new instance, without modifying the originals
 	 *
-	 * @param   p     this point has to be normalized, ie have unit length
-	 * @param   proj  optional argument - result point
-	 * @return  projection of the point
+	 * @param   unit    The unit vector being projected to
+	 * @param   result  An optional vector for the result
+	 * 
+	 * @since 6.3.0
 	 */
-	inline function projectToNormalizedWeak(p:FlxPoint, ?proj:FlxPoint):FlxPoint
+	overload public inline extern function projectToUnit(unit:FlxPoint, ?result:FlxPoint):FlxPoint
 	{
-		var dp:Float = dotProductWeak(p);
+		result = projectToUnit(unit.x, unit.y, result);
+		unit.putWeak();
+		return result;
+	}
+	
+	/**
+	 * Projects this vector onto the target unit vector. Faster than `projectTo`.
+	 * Returns a new instance, without modifying the originals
+	 *
+	 * @param   unitX   The x component of the unit vector being projected to
+	 * @param   unitY   The y component of the unit vector being projected to
+	 * @param   result  An optional vector for the result
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function projectToUnit(unitX:Float, unitY:Float, ?result:FlxPoint):FlxPoint
+	{
+		if (result == null)
+			result = get();
 		
-		if (proj == null)
-		{
-			proj = get();
-		}
-		
-		return proj.set(dp * p.x, dp * p.y);
+		final dp = dot(unitX, unitY);
+		return result.set(dp * unitX, dp * unitY);
 	}
 	
 	/**
-	 * Dot product of left the normal point and point p.
+	 * Projects this vector onto the lefthand normal of target vector.
+	 * Returns a new instance, without modifying the originals
+	 *
+	 * @param   v       The vector being projected to
+	 * @param   result  An optional vector for the result
+	 * 
+	 * @since 6.3.0
 	 */
-	public inline function perpProduct(p:FlxPoint):Float
+	overload public inline extern function projectToNormal(v:FlxPoint, ?result:FlxPoint):FlxPoint
 	{
-		var pp:Float = perpProductWeak(p);
-		p.putWeak();
-		return pp;
+		result = projectToNormal(v.x, v.y, result);
+		v.putWeak();
+		return result;
 	}
 	
 	/**
-	 * Dot product of left the normal point and point p.
-	 * Meant for internal use, does not call putWeak.
+	 * Projects this vector on the normalized target vector.
+	 *
+	 * @param   vx      The x component of the unit vector being projected to
+	 * @param   vy      The y component of the unit vector being projected to
+	 * @param   result  An optional vector for the result
+	 * 
+	 * @since 6.3.0
 	 */
-	inline function perpProductWeak(p:FlxPoint):Float
+	overload public inline extern function projectToNormal(vx:Float, vy:Float, ?result:FlxPoint):FlxPoint
 	{
-		return perpProductXY(p.x, p.y);
-	}
-	
-	inline function perpProductXY(x:Float, y:Float):Float
-	{
-		return lx * x + ly * y;
+		return projectTo(vy, -vx);
 	}
 	
 	/**
-	 * Find the ratio between the perpProducts of this point and p point. This helps to find the intersection point.
+	 * Find the ratio between the dotNormals of this point and p point. This helps to find the intersection point.
 	 *
 	 * @param   a  start point of the point
 	 * @param   b  start point of the p point
 	 * @param   p  the second point
-	 * @return  the ratio between the perpProducts of this point and p point
+	 * @return  the ratio between the dotNormals of this point and p point
 	 */
 	public inline function ratio(a:FlxPoint, b:FlxPoint, p:FlxPoint):Float
 	{
@@ -1213,29 +1291,29 @@ import openfl.geom.Point;
 		p.putWeak();
 		return r;
 	}
-	
+
 	/**
-	 * Find the ratio between the perpProducts of this point and p point. This helps to find the intersection point.
+	 * Find the ratio between the dotNormals of this point and p point. This helps to find the intersection point.
 	 * Meant for internal use, does not call putWeak.
 	 *
 	 * @param   a  start point of the point
 	 * @param   b  start point of the p point
 	 * @param   p  the second point
-	 * @return  the ratio between the perpProducts of this point and p point
+	 * @return  the ratio between the dotNormals of this point and p point
 	 */
 	inline function ratioWeak(a:FlxPoint, b:FlxPoint, p:FlxPoint):Float
 	{
-		if (isParallelWeak(p))
+		if (isParallel(p.x, p.y))
 			return Math.NaN;
 		if (lengthSquared < EPSILON_SQUARED || p.lengthSquared < EPSILON_SQUARED)
 			return Math.NaN;
-			
+
 		_point1 = b.clone(_point1);
 		_point1.subtract(a.x, a.y);
-		
-		return _point1.perpProductWeak(p) / perpProductWeak(p);
+
+		return _point1.dotNormal(p.x, p.y) / dotNormal(p.x, p.y);
 	}
-	
+
 	/**
 	 * Finding the point of intersection of points.
 	 *
@@ -1247,12 +1325,12 @@ import openfl.geom.Point;
 	public function findIntersection(a:FlxPoint, b:FlxPoint, p:FlxPoint, ?intersection:FlxPoint):FlxPoint
 	{
 		var t:Float = ratioWeak(a, b, p);
-		
+
 		if (intersection == null)
 		{
 			intersection = get();
 		}
-		
+
 		if (Math.isNaN(t))
 		{
 			intersection.set(Math.NaN, Math.NaN);
@@ -1261,13 +1339,13 @@ import openfl.geom.Point;
 		{
 			intersection.set(a.x + t * x, a.y + t * y);
 		}
-		
+
 		a.putWeak();
 		b.putWeak();
 		p.putWeak();
 		return intersection;
 	}
-	
+
 	/**
 	 * Finding the point of intersection of points if it is in the "bounds" of the points.
 	 *
@@ -1282,7 +1360,7 @@ import openfl.geom.Point;
 		{
 			intersection = get();
 		}
-		
+
 		var t1:Float = ratioWeak(a, b, p);
 		var t2:Float = p.ratioWeak(b, a, this);
 		if (!Math.isNaN(t1) && !Math.isNaN(t2) && t1 > 0 && t1 <= 1 && t2 > 0 && t2 <= 1)
@@ -1293,13 +1371,13 @@ import openfl.geom.Point;
 		{
 			intersection.set(Math.NaN, Math.NaN);
 		}
-		
+
 		a.putWeak();
 		b.putWeak();
 		p.putWeak();
 		return intersection;
 	}
-	
+
 	/**
 	 * Limit the length of this point.
 	 *
@@ -1310,7 +1388,7 @@ import openfl.geom.Point;
 		length = Math.min(max, length);
 		return this;
 	}
-	
+
 	/**
 	 * Get the angle between points (in radians).
 	 *
@@ -1319,11 +1397,11 @@ import openfl.geom.Point;
 	 */
 	public inline function radiansBetween(p:FlxPoint):Float
 	{
-		var rads = Math.acos(dotProductWeak(p) / (length * p.length));
+		var rads = Math.acos(dotUnit(p.x, p.y));
 		p.putWeak();
 		return rads;
 	}
-	
+
 	/**
 	 * The angle between points (in degrees).
 	 *
@@ -1334,7 +1412,7 @@ import openfl.geom.Point;
 	{
 		return radiansBetween(p) * FlxAngle.TO_DEG;
 	}
-	
+
 	/**
 	 * The sign of half-plane of point with respect to the point through the a and b points.
 	 *
@@ -1352,7 +1430,7 @@ import openfl.geom.Point;
 		}
 		return Math.round(signFl / Math.abs(signFl));
 	}
-	
+
 	/**
 	 * The distance between points
 	 * @since 6.0.0
@@ -1361,7 +1439,7 @@ import openfl.geom.Point;
 	{
 		return distanceTo(x, y);
 	}
-	
+
 	/**
 	 * The distance between points
 	 */
@@ -1386,44 +1464,44 @@ import openfl.geom.Point;
 	{
 		return distanceSquaredTo(x, y);
 	}
-	
+
 	/**
 	 * Reflect the point with respect to the normal of the "wall".
 	 *
-	 * @param   normal      left normal of the "wall". It must be normalized (no checks)
+	 * @param   normal      left normal of the "wall". It must be a unit vector (not checked)
 	 * @param   bounceCoeff bounce coefficient (0 <= bounceCoeff <= 1)
 	 * @return  reflected point (angle of incidence equals to angle of reflection)
 	 */
 	public inline function bounce(normal:FlxPoint, bounceCoeff:Float = 1):FlxPoint
 	{
-		var d:Float = (1 + bounceCoeff) * dotProductWeak(normal);
+		var d:Float = (1 + bounceCoeff) * dot(normal.x, normal.y);
 		set(x - d * normal.x, y - d * normal.y);
 		normal.putWeak();
 		return this;
 	}
-	
+
 	/**
 	 * Reflect the point with respect to the normal. This operation takes "friction" into account.
 	 *
-	 * @param   normal      left normal of the "wall". It must be normalized (no checks)
+	 * @param   normal      left normal of the "wall". It must be a unit vector (not checked)
 	 * @param   bounceCoeff bounce coefficient (0 <= bounceCoeff <= 1)
 	 * @param   friction    friction coefficient
 	 * @return  reflected point
 	 */
 	public inline function bounceWithFriction(normal:FlxPoint, bounceCoeff:Float = 1, friction:Float = 0):FlxPoint
 	{
-		final dp = dotProductWeak(normal);
+		final dp = dot(normal.x, normal.y);
 		final bounceX = -normal.x * dp;
 		final bounceY = -normal.y * dp;
-		final pp = perpProductWeak(normal);
-		final frictionX = normal.rx * pp;
-		final frictionY = normal.ry * pp;
+		final pp = dotNormal(normal.x, normal.y);
+		final frictionX = normal.lx * pp;
+		final frictionY = normal.ly * pp;
 		
 		normal.putWeak();
 		
 		return set(bounceX * bounceCoeff + frictionX * friction, bounceY * bounceCoeff + frictionY * friction);
 	}
-	
+
 	/**
 	 * Checking if this is a valid point.
 	 *
@@ -1433,7 +1511,7 @@ import openfl.geom.Point;
 	{
 		return !Math.isNaN(x) && !Math.isNaN(y) && Math.isFinite(x) && Math.isFinite(y);
 	}
-	
+
 	/**
 	 * Copies this point.
 	 *
@@ -1444,48 +1522,48 @@ import openfl.geom.Point;
 	{
 		return copyTo(p);
 	}
-	
+
 	inline function get_x():Float
 	{
 		return this.x;
 	}
-	
+
 	inline function set_x(x:Float):Float
 	{
 		return this.x = x;
 	}
-	
+
 	inline function get_y():Float
 	{
 		return this.y;
 	}
-	
+
 	inline function set_y(y:Float):Float
 	{
 		return this.y = y;
 	}
-	
+
 	inline function get_dx():Float
 	{
 		if (isZero())
 			return 0;
-			
+
 		return x / length;
 	}
-	
+
 	inline function get_dy():Float
 	{
 		if (isZero())
 			return 0;
-			
+
 		return y / length;
 	}
-	
+
 	inline function get_length():Float
 	{
 		return Math.sqrt(lengthSquared);
 	}
-	
+
 	inline function set_length(l:Float):Float
 	{
 		if (!isZero())
@@ -1495,51 +1573,51 @@ import openfl.geom.Point;
 		}
 		return l;
 	}
-	
+
 	inline function get_lengthSquared():Float
 	{
 		return x * x + y * y;
 	}
-	
+
 	inline function get_degrees():Float
 	{
 		return radians * FlxAngle.TO_DEG;
 	}
-	
+
 	inline function set_degrees(degs:Float):Float
 	{
 		radians = degs * FlxAngle.TO_RAD;
 		return degs;
 	}
-	
+
 	function get_radians():Float
 	{
 		return FlxAngle.radiansFromOrigin(x, y);
 	}
-	
+
 	inline function set_radians(rads:Float):Float
 	{
 		var len:Float = length;
-		
+
 		set(len * Math.cos(rads), len * Math.sin(rads));
 		return rads;
 	}
-	
+
 	inline function get_rx():Float
 	{
 		return -y;
 	}
-	
+
 	inline function get_ry():Float
 	{
 		return x;
 	}
-	
+
 	inline function get_lx():Float
 	{
 		return y;
 	}
-	
+
 	inline function get_ly():Float
 	{
 		return -x;
@@ -1561,7 +1639,7 @@ class FlxBasePoint implements IFlxPooled
 	#if FLX_POINT_POOL
 	static var pool:FlxPool<FlxBasePoint> = new FlxPool(FlxBasePoint.new.bind(0, 0));
 	#end
-	
+
 	/**
 	 * Recycle or create a new FlxBasePoint.
 	 * Be sure to put() them back into the pool after you're done with them!
@@ -1580,7 +1658,7 @@ class FlxBasePoint implements IFlxPooled
 		return new FlxBasePoint(x, y);
 		#end
 	}
-	
+
 	/**
 	 * Recycle or create a new FlxBasePoint which will automatically be released
 	 * to the pool when passed into a flixel function.
@@ -1597,15 +1675,15 @@ class FlxBasePoint implements IFlxPooled
 		#end
 		return point;
 	}
-	
+
 	public var x(default, set):Float = 0;
 	public var y(default, set):Float = 0;
-	
+
 	#if FLX_POINT_POOL
 	var _weak:Bool = false;
 	var _inPool:Bool = false;
 	#end
-	
+
 	@:keep
 	public inline function new(x:Float = 0, y:Float = 0)
 	{
@@ -1639,7 +1717,7 @@ class FlxBasePoint implements IFlxPooled
 		}
 		#end
 	}
-	
+
 	/**
 	 * Add this FlxBasePoint to the recycling pool if it's a weak reference (allocated via weak()).
 	 */
@@ -1652,7 +1730,7 @@ class FlxBasePoint implements IFlxPooled
 		}
 		#end
 	}
-	
+
 	/**
 	 * Function to compare this FlxBasePoint to another.
 	 *
@@ -1665,12 +1743,12 @@ class FlxBasePoint implements IFlxPooled
 		point.putWeak();
 		return result;
 	}
-	
+
 	/**
 	 * Necessary for IFlxDestroyable.
 	 */
 	public function destroy() {}
-	
+
 	/**
 	 * Convert object to readable string name. Useful for debugging, save games, etc.
 	 */
@@ -1678,7 +1756,7 @@ class FlxBasePoint implements IFlxPooled
 	{
 		return FlxStringUtil.getDebugString([LabelValuePair.weak("x", x), LabelValuePair.weak("y", y)]);
 	}
-	
+
 	/**
 	 * Necessary for FlxCallbackPoint.
 	 */
@@ -1686,7 +1764,7 @@ class FlxBasePoint implements IFlxPooled
 	{
 		return x = Value;
 	}
-	
+
 	/**
 	 * Necessary for FlxCallbackPoint.
 	 */
@@ -1713,25 +1791,16 @@ abstract FlxReadOnlyPoint(FlxPoint) from FlxPoint
 	
 	/** The angle formed by the point with the horizontal axis (in degrees) */
 	public var degrees(get, never):Float;
-	
+
 	/** The angle formed by the point with the horizontal axis (in radians) */
 	public var radians(get, never):Float;
 	
-	inline function get_x():Float
-		return this.x;
-		
-	inline function get_y():Float
-		return this.y;
-		
-	inline function get_length():Float
-		return this.length;
-		
-	inline function get_radians():Float
-		return this.radians;
-		
-	inline function get_degrees():Float
-		return this.degrees;
-		
+	inline function get_x():Float return this.x;
+	inline function get_y():Float return this.y;
+	inline function get_length():Float return this.length;
+	inline function get_radians():Float return this.radians;
+	inline function get_degrees():Float return this.degrees;
+	
 	// hide underlying mutators
 	overload inline extern function set(x, y):FlxReadOnlyPoint return this.set(x, y);
 	overload inline extern function set(x):FlxReadOnlyPoint return this.set(x);
@@ -1773,7 +1842,7 @@ class FlxCallbackPoint extends FlxBasePoint
 	var _setXCallback:FlxPoint->Void;
 	var _setYCallback:Null<FlxPoint->Void>;
 	var _setXYCallback:Null<FlxPoint->Void>;
-	
+
 	/**
 	 * If you only specify one callback function, then the remaining two will use the same.
 	 *
@@ -1797,7 +1866,7 @@ class FlxCallbackPoint extends FlxBasePoint
 			_setXYCallback = setXYCallback;
 		}
 	}
-	
+
 	override function set(x:Float = 0, y:Float = 0)
 	{
 		@:bypassAccessor this.x = x;
@@ -1805,42 +1874,42 @@ class FlxCallbackPoint extends FlxBasePoint
 		
 		if (_setXCallback != null)
 			_setXCallback(this);
-			
+		
 		if (_setYCallback != null)
 			_setYCallback(this);
-			
+		
 		if (_setXYCallback != null)
 			_setXYCallback(this);
-			
+		
 		return this;
 	}
-	
+
 	override function set_x(value:Float):Float
 	{
 		super.set_x(value);
 		
 		if (_setXCallback != null)
 			_setXCallback(this);
-			
+		
 		if (_setXYCallback != null)
 			_setXYCallback(this);
-			
+		
 		return value;
 	}
-	
+
 	override function set_y(value:Float):Float
 	{
 		super.set_y(value);
 		
 		if (_setYCallback != null)
 			_setYCallback(this);
-			
+		
 		if (_setXYCallback != null)
 			_setXYCallback(this);
-			
+		
 		return value;
 	}
-	
+
 	override public function destroy():Void
 	{
 		super.destroy();
@@ -1848,6 +1917,6 @@ class FlxCallbackPoint extends FlxBasePoint
 		_setYCallback = null;
 		_setXYCallback = null;
 	}
-	
+
 	override public function put():Void {} // don't pool FlxCallbackPoints
 }
