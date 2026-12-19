@@ -1261,7 +1261,27 @@ class FlxSprite extends FlxObject
 	override public function update(elapsed:Float):Void
 	{
 		super.update(elapsed);
-		updateAnimation(elapsed);
+		if (animateOffscreen || isOnAnyCamera())
+			updateAnimation(elapsed);
+	}
+	
+	/**
+	 * When `false`, the animation does not advance while the sprite is off every camera it draws to.
+	 * Saves time on many animated sprites, at the cost of them resuming where they stopped.
+	 * @since 6.2.1-fork
+	 */
+	public var animateOffscreen:Bool = true;
+	
+	/**
+	 * Whether the sprite is on screen in at least one of its visible cameras.
+	 * @since 6.2.1-fork
+	 */
+	public function isOnAnyCamera():Bool
+	{
+		for (camera in cameras)
+			if (camera != null && camera.exists && camera.visible && isOnScreen(camera))
+				return true;
+		return false;
 	}
 	
 	/**

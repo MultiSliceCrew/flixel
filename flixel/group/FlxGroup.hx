@@ -105,6 +105,19 @@ class FlxTypedGroup<T:FlxBasic> extends FlxBasic implements IFlxGroupable<T>
 	var _marker:Int = 0;
 	
 	/**
+	 * When `false`, members that are `FlxObject`s and not on any of their cameras skip `update()`.
+	 * Good for big groups of decoration or particles that don't need to move while off screen.
+	 * @since 6.2.1-fork
+	 */
+	public var updateOffscreen:Bool = true;
+	
+	/**
+	 * How many screen pixels outside the cameras still count as on screen when `updateOffscreen` is `false`.
+	 * @since 6.2.1-fork
+	 */
+	public var offscreenMargin:Float = 64;
+	
+	/**
 	 * @param   MaxSize   Maximum amount of members allowed.
 	 */
 	public function new(MaxSize:Int = 0)
@@ -159,7 +172,7 @@ class FlxTypedGroup<T:FlxBasic> extends FlxBasic implements IFlxGroupable<T>
 		{
 			for (basic in members)
 			{
-				if (basic != null && basic.exists && basic.active)
+				if (basic != null && basic.exists && basic.active && (updateOffscreen || isMemberOnScreen(basic)))
 				{
 					try
 					{
@@ -176,11 +189,37 @@ class FlxTypedGroup<T:FlxBasic> extends FlxBasic implements IFlxGroupable<T>
 		
 		for (basic in members)
 		{
-			if (basic != null && basic.exists && basic.active)
+			if (basic != null && basic.exists && basic.active && (updateOffscreen || isMemberOnScreen(basic)))
 			{
 				basic.update(elapsed);
 			}
 		}
+	}
+	
+	function isMemberOnScreen(basic:FlxBasic):Bool
+	{
+		final object:Null<flixel.FlxObject> = Std.downcast(basic, flixel.FlxObject);
+		if (object == null || (basic is FlxTypedGroup) || (basic is FlxTypedSpriteGroup))
+			return true;
+		final sprite:Null<flixel.FlxSprite> = Std.downcast(basic, flixel.FlxSprite);
+		for (camera in object.cameras)
+		{
+			if (camera == null || !camera.exists || !camera.visible)
+				continue;
+			if (sprite == null || offscreenMargin <= 0)
+			{
+				if (object.isOnScreen(camera))
+					return true;
+				continue;
+			}
+			final bounds = sprite.getScreenBounds(flixel.math.FlxRect.get(), camera);
+			bounds.set(bounds.x - offscreenMargin, bounds.y - offscreenMargin, bounds.width + offscreenMargin * 2, bounds.height + offscreenMargin * 2);
+			final visible:Bool = camera.containsRect(bounds);
+			bounds.put();
+			if (visible)
+				return true;
+		}
+		return false;
 	}
 	
 	/**

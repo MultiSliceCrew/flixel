@@ -376,6 +376,37 @@ class FlxCamera extends FlxBasic
 	public var antialiasing(default, set):Bool = false;
 	
 	/**
+	 * Extra game pixels this camera draws past its left and right edges, so the area around
+	 * a centered game (for example on a screen with a different aspect ratio) is not empty.
+	 * It does not change `width`, `scroll`, following or input math.
+	 * Only used with tile rendering.
+	 * @since 6.2.1-fork
+	 */
+	public var overscanX(default, set):Float = 0;
+	
+	/**
+	 * Extra game pixels this camera draws past its top and bottom edges.
+	 * @see `overscanX`
+	 * @since 6.2.1-fork
+	 */
+	public var overscanY(default, set):Float = 0;
+	
+	/**
+	 * Whether `FlxG.cameras.setOverscan()` applies to this camera when it covers the whole game.
+	 * @since 6.2.1-fork
+	 */
+	public var autoOverscan:Bool = true;
+	
+	/**
+	 * How smoothly `followLead` reacts to changes in the target speed, from 0 (instant) to almost 1 (very smooth).
+	 * @since 6.2.1-fork
+	 */
+	public var followLeadSmoothing:Float = 0;
+	
+	@:noCompletion var _leadX:Float = 0;
+	@:noCompletion var _leadY:Float = 0;
+	
+	/**
 	 * Used to force the camera to look ahead of the target.
 	 */
 	public var followLead(default, null):FlxPoint = FlxPoint.get();
@@ -1313,8 +1344,21 @@ class FlxCamera extends FlxBasic
 				{
 					_lastTargetPosition = FlxPoint.get(target.x, target.y); // Creates this point.
 				}
-				_scrollTarget.x += (target.x - _lastTargetPosition.x) * followLead.x;
-				_scrollTarget.y += (target.y - _lastTargetPosition.y) * followLead.y;
+				final leadX:Float = (target.x - _lastTargetPosition.x) * followLead.x;
+				final leadY:Float = (target.y - _lastTargetPosition.y) * followLead.y;
+				if (followLeadSmoothing > 0 && followLeadSmoothing < 1)
+				{
+					final blend:Float = 1 - Math.pow(followLeadSmoothing, FlxG.elapsed * 60);
+					_leadX += (leadX - _leadX) * blend;
+					_leadY += (leadY - _leadY) * blend;
+				}
+				else
+				{
+					_leadX = leadX;
+					_leadY = leadY;
+				}
+				_scrollTarget.x += _leadX;
+				_scrollTarget.y += _leadY;
 				
 				_lastTargetPosition.x = target.x;
 				_lastTargetPosition.y = target.y;
@@ -1395,6 +1439,8 @@ class FlxCamera extends FlxBasic
 			__angleMatrix.rotateWithTrig(_cosScrollAngle, _sinScrollAngle);
 		__angleMatrix.translate(width * 0.5, height * 0.5);
 		__angleMatrix.scale(FlxG.scaleMode.scale.x, FlxG.scaleMode.scale.y);
+		if (overscanX != 0 || overscanY != 0)
+			__angleMatrix.translate(overscanX * initialZoom * FlxG.scaleMode.scale.x, overscanY * initialZoom * FlxG.scaleMode.scale.y);
 		return __angleMatrix;
 	}
 	
@@ -1463,6 +1509,12 @@ class FlxCamera extends FlxBasic
 	@:noCompletion function __get__bounds():FlxRect
 	{
 		__rotatedBounds.set(viewMarginLeft, viewMarginTop, viewWidth, viewHeight);
+		if ((overscanX != 0 || overscanY != 0) && scaleX > 0 && scaleY > 0)
+		{
+			final extraX:Float = overscanX * initialZoom / scaleX;
+			final extraY:Float = overscanY * initialZoom / scaleY;
+			__rotatedBounds.set(__rotatedBounds.x - extraX, __rotatedBounds.y - extraY, __rotatedBounds.width + extraX * 2, __rotatedBounds.height + extraY * 2);
+		}
 		return __get__rotated__bounds();
 	}
 	
@@ -1703,8 +1755,8 @@ class FlxCamera extends FlxBasic
 		{
 			rect.x = rect.y = 0;
 			
-			rect.width = width * initialZoom * FlxG.scaleMode.scale.x;
-			rect.height = height * initialZoom * FlxG.scaleMode.scale.y;
+			rect.width = (width + overscanX * 2) * initialZoom * FlxG.scaleMode.scale.x;
+			rect.height = (height + overscanY * 2) * initialZoom * FlxG.scaleMode.scale.y;
 			
 			_scrollRect.scrollRect = rect;
 			
@@ -1733,8 +1785,8 @@ class FlxCamera extends FlxBasic
 		{
 			if (canvas != null)
 			{
-				canvas.x = -0.5 * width * (scaleX - initialZoom) * FlxG.scaleMode.scale.x;
-				canvas.y = -0.5 * height * (scaleY - initialZoom) * FlxG.scaleMode.scale.y;
+				canvas.x = -0.5 * width * (scaleX - initialZoom) * FlxG.scaleMode.scale.x + overscanX * initialZoom * FlxG.scaleMode.scale.x;
+				canvas.y = -0.5 * height * (scaleY - initialZoom) * FlxG.scaleMode.scale.y + overscanY * initialZoom * FlxG.scaleMode.scale.y;
 				
 				canvas.scaleX = totalScaleX;
 				canvas.scaleY = totalScaleY;
@@ -2546,6 +2598,73 @@ class FlxCamera extends FlxBasic
 	public function containsRect(rect:FlxRect):Bool
 	{
 		return __get__bounds().overlaps(rect);
+	}
+	
+	function set_overscanX(value:Float):Float
+	{
+		if (Math.isNaN(value) || value < 0)
+			value = 0;
+		if (overscanX != value)
+		{
+			overscanX = value;
+			updateScrollRect();
+			updateInternalSpritePositions();
+		}
+		return value;
+	}
+	
+	function set_overscanY(value:Float):Float
+	{
+		if (Math.isNaN(value) || value < 0)
+			value = 0;
+		if (overscanY != value)
+		{
+			overscanY = value;
+			updateScrollRect();
+			updateInternalSpritePositions();
+		}
+		return value;
+	}
+	
+	/**
+	 * Whether this camera sits at the game origin and covers the whole game, which is when
+	 * `FlxG.cameras.setOverscan()` applies to it.
+	 * @since 6.2.1-fork
+	 */
+	public function coversGame():Bool
+	{
+		return x <= 0 && y <= 0 && x + width >= FlxG.width && y + height >= FlxG.height;
+	}
+	
+	/**
+	 * Zooms and scrolls so the given world rectangle fills the camera, keeping `padding` world pixels around it.
+	 * @param duration Seconds to ease there, or 0 to jump.
+	 * @since 6.2.1-fork
+	 */
+	public function zoomToFit(rect:FlxRect, padding:Float = 0, duration:Float = 0.5, ?ease:Float->Float, ?onComplete:Void->Void):Void
+	{
+		final fitWidth:Float = rect.width + padding * 2;
+		final fitHeight:Float = rect.height + padding * 2;
+		final centerX:Float = rect.x + rect.width / 2;
+		final centerY:Float = rect.y + rect.height / 2;
+		rect.putWeak();
+		if (fitWidth <= 0 || fitHeight <= 0)
+			return;
+		final goalZoom:Float = Math.min(width / fitWidth, height / fitHeight) * initialZoom;
+		final goalX:Float = centerX - width / 2;
+		final goalY:Float = centerY - height / 2;
+		if (duration <= 0)
+		{
+			cancelTweens();
+			zoom = goalZoom;
+			scroll.set(goalX, goalY);
+			if (onComplete != null)
+				onComplete();
+			return;
+		}
+		flixel.tweens.FlxTween.cancelTweensOf(scroll);
+		zoomTo(goalZoom, duration, ease);
+		panTo(goalX, goalY, duration, ease, onComplete);
 	}
 	
 	function set_width(Value:Int):Int

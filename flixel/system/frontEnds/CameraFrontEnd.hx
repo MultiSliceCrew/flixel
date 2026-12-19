@@ -3,6 +3,8 @@ package flixel.system.frontEnds;
 import openfl.geom.Rectangle;
 import flixel.FlxCamera;
 import flixel.FlxG;
+import flixel.math.FlxPoint;
+import flixel.math.FlxRect;
 import flixel.util.FlxAxes;
 import flixel.util.FlxColor;
 import flixel.util.FlxSignal.FlxTypedSignal;
@@ -46,6 +48,19 @@ class CameraFrontEnd
 	 * you are not doing any pre-processing in your game state's draw() call.
 	 */
 	public var useBufferLocking:Bool = false;
+	
+	/**
+	 * Extra game pixels that cameras covering the whole game draw past each edge.
+	 * Set it with `setOverscan()`.
+	 * @since 6.2.1-fork
+	 */
+	public var overscan(default, null):FlxPoint = FlxPoint.get();
+	
+	/**
+	 * Dispatched with the new horizontal and vertical overscan when `setOverscan()` changes it.
+	 * @since 6.2.1-fork
+	 */
+	public var overscanChanged(default, null):FlxTypedSignal<(x:Float, y:Float) -> Void> = new FlxTypedSignal<(x:Float, y:Float) -> Void>();
 	
 	/**
 	 * Internal helper variable for clearing the cameras each frame.
@@ -257,11 +272,53 @@ class CameraFrontEnd
 	}
 	
 	/**
+	 * Lets every camera with `autoOverscan` that covers the whole game draw `x` and `y` game pixels past its edges.
+	 * Scale modes that center the game on a screen with a different aspect ratio use this to fill the bars.
+	 * @since 6.2.1-fork
+	 */
+	public function setOverscan(x:Float, y:Float):Void
+	{
+		x = Math.isNaN(x) || x < 0 ? 0 : x;
+		y = Math.isNaN(y) || y < 0 ? 0 : y;
+		if (overscan.x == x && overscan.y == y)
+			return;
+		overscan.set(x, y);
+		applyOverscan();
+		overscanChanged.dispatch(x, y);
+	}
+	
+	/**
+	 * The area of the game every full screen camera shows, in game coordinates, including the overscan.
+	 * @since 6.2.1-fork
+	 */
+	public function visibleArea(?result:FlxRect):FlxRect
+	{
+		if (result == null)
+			result = FlxRect.get();
+		return result.set(-overscan.x, -overscan.y, FlxG.width + overscan.x * 2, FlxG.height + overscan.y * 2);
+	}
+	
+	function applyOverscan():Void
+	{
+		for (camera in list)
+		{
+			if (camera == null || !camera.autoOverscan)
+				continue;
+			final covers:Bool = camera.coversGame();
+			camera.overscanX = covers ? overscan.x : 0;
+			camera.overscanY = covers ? overscan.y : 0;
+		}
+	}
+	
+	/**
 	 * Called by the game object to lock all the camera buffers and clear them for the next draw pass.
 	 */
 	@:allow(flixel.FlxGame)
 	inline function lock():Void
 	{
+		if (overscan.x != 0 || overscan.y != 0)
+			applyOverscan();
+			
 		for (camera in list)
 		{
 			if (camera == null || !camera.exists || !camera.visible)

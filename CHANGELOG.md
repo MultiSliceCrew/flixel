@@ -63,6 +63,17 @@
 ### Unreleased (MultiSliceCrew fork)
 
 #### New features:
+- `FlxCamera`: Added `overscanX` and `overscanY` to draw past the camera edges, so a centered game can fill screens with another aspect ratio, plus `autoOverscan` and `coversGame`
+- `FlxG.cameras`: Added `setOverscan`, `overscan`, `overscanChanged` and `visibleArea`; `FlxG.visibleArea` is the on screen game area, and `FlxG.safeArea` now covers it too
+- `FlxG.screen` (`FlxScreen`): Device type (phone, tablet or desktop, using Android's 600dp rule), DPI, physical size, orientation, `mmToGame` and `inchesToGame`, and a `changed` signal
+- `FlxScreenAnchor`: Keeps HUD objects pinned to an edge or corner of the game, visible or safe area through resizes
+- `FlxCamera`: Added `zoomToFit` and `followLeadSmoothing`
+- `FlxCameraKick`: Directional camera recoil that springs back, with `kick`, `kickToward` and `impulse`
+- `FlxPointers`: The mouse and every finger in one list, with velocity, hold time, start position and `pressedOn`, `justPressedOn`, `justReleasedOn` and `tappedOn`
+- `FlxTouchZone`: Invisible multitouch areas with tolerance, slide in and out, and press, release and hold callbacks
+- `FlxTypedGroup`: Added `updateOffscreen` and `offscreenMargin` to skip updating members that are off screen
+- `FlxSprite`: Added `animateOffscreen` and `isOnAnyCamera`
+- `FlxWorkQueue`: Spreads heavy work over frames within a time budget, with priorities, `each`, `later`, progress, `cancel` and `flush`
 - `FlxG.safeArea`: The area of the game not covered by notches, rounded corners or system bars
 - `FlxTouchManager`: Added `count`, `pressed`, `justPressedAny`, `justReleasedAny` and `overlaps`
 - `FlxMath`: Added `lerpElapsed`, `approach`, `decay` and `wrapFloat`

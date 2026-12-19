@@ -188,6 +188,19 @@ class FlxG
 	public static var safeArea(get, never):FlxRect;
 	
 	/**
+	 * The area of the game that is on screen, in game coordinates. It is bigger than
+	 * `0, 0, width, height` when cameras draw past the game edges with `FlxG.cameras.setOverscan()`.
+	 * @since 6.2.1-fork
+	 */
+	public static var visibleArea(get, never):FlxRect;
+	
+	/**
+	 * Information about the device screen: phone or tablet, physical size and orientation.
+	 * @since 6.2.1-fork
+	 */
+	public static var screen(default, null):flixel.system.FlxScreen = new flixel.system.FlxScreen();
+	
+	/**
 	 * Use this to toggle between fullscreen and normal mode. Works on CPP, Neko and Flash.
 	 * You can easily toggle fullscreen with e.g.: `FlxG.fullscreen = !FlxG.fullscreen;`
 	 */
@@ -569,6 +582,8 @@ class FlxG
 		
 		resizeGame(Lib.current.stage.stageWidth, Lib.current.stage.stageHeight);
 		
+		screen.init();
+		
 		// Instantiate inputs
 		#if FLX_KEYBOARD
 		keys = inputs.addInput(new FlxKeyboard());
@@ -734,7 +749,7 @@ class FlxG
 	
 	static function get_safeArea():FlxRect
 	{
-		var rect = FlxRect.get(0, 0, width, height);
+		var rect = get_visibleArea();
 		if (stage == null || scaleMode == null || scaleMode.scale.x <= 0 || scaleMode.scale.y <= 0)
 			return rect;
 		
@@ -742,14 +757,21 @@ class FlxG
 		if (area == null || area.width <= 0 || area.height <= 0)
 			return rect;
 		
-		var left = Math.max(0, (area.x - scaleMode.offset.x) / scaleMode.scale.x);
-		var top = Math.max(0, (area.y - scaleMode.offset.y) / scaleMode.scale.y);
-		var right = Math.min(width, (area.x + area.width - scaleMode.offset.x) / scaleMode.scale.x);
-		var bottom = Math.min(height, (area.y + area.height - scaleMode.offset.y) / scaleMode.scale.y);
+		var left = Math.max(rect.left, (area.x - scaleMode.offset.x) / scaleMode.scale.x);
+		var top = Math.max(rect.top, (area.y - scaleMode.offset.y) / scaleMode.scale.y);
+		var right = Math.min(rect.right, (area.x + area.width - scaleMode.offset.x) / scaleMode.scale.x);
+		var bottom = Math.min(rect.bottom, (area.y + area.height - scaleMode.offset.y) / scaleMode.scale.y);
 		if (right <= left || bottom <= top)
 			return rect;
 		
 		return rect.set(left, top, right - left, bottom - top);
+	}
+	
+	static function get_visibleArea():FlxRect
+	{
+		if (cameras == null)
+			return FlxRect.get(0, 0, width, height);
+		return cameras.visibleArea();
 	}
 	
 	static function get_fullscreen():Bool
