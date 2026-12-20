@@ -100,6 +100,37 @@ class FlxSoundGroup
 		return muted ? 0.0 : volume;
 	}
 	
+	var _fadeTween:Null<flixel.tweens.FlxTween> = null;
+
+	/**
+	 * Tweens the volume of the whole group.
+	 * @since 6.2.1-fork
+	 */
+	public function fadeTo(to:Float, duration:Float = 1, ?onComplete:Void->Void):FlxSoundGroup
+	{
+		if (_fadeTween != null)
+			_fadeTween.cancel();
+		_fadeTween = flixel.tweens.FlxTween.num(volume, to, duration, {
+			onComplete: function(_)
+			{
+				_fadeTween = null;
+				if (onComplete != null)
+					onComplete();
+			}
+		}, function(value:Float) volume = value);
+		return this;
+	}
+
+	/**
+	 * Stops every sound in the group.
+	 * @since 6.2.1-fork
+	 */
+	public function stop():Void
+	{
+		for (sound in sounds.copy())
+			sound.stop();
+	}
+
 	function set_volume(volume:Float):Float
 	{
 		this.volume = volume;

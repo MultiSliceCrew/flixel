@@ -199,6 +199,12 @@ class FlxG
 	 * @since 6.2.1-fork
 	 */
 	public static var screen(default, null):flixel.system.FlxScreen = new flixel.system.FlxScreen();
+
+	/**
+	 * Which way the screen is turned, which way the game wants it, and layouts that switch with it.
+	 * @since 6.2.1-fork
+	 */
+	public static var orientation(default, null):flixel.system.FlxOrientation = new flixel.system.FlxOrientation();
 	
 	/**
 	 * Use this to toggle between fullscreen and normal mode. Works on CPP, Neko and Flash.
@@ -583,6 +589,7 @@ class FlxG
 		resizeGame(Lib.current.stage.stageWidth, Lib.current.stage.stageHeight);
 		
 		screen.init();
+		orientation.init();
 		
 		// Instantiate inputs
 		#if FLX_KEYBOARD

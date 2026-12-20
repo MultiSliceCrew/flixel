@@ -151,6 +151,133 @@ class SoundFrontEnd
 		_duckTween = flixel.tweens.FlxTween.num(sound.volume, volume, duration, {onComplete: _ -> _duckTween = null}, value -> if (sound.exists) sound.volume = value);
 	}
 	
+	var _namedGroups:Map<String, FlxSoundGroup> = new Map();
+	var _lastPlayed:Map<String, Float> = new Map();
+	var _playing:Map<String, Array<FlxSound>> = new Map();
+	var _positional:Array<FlxPositionalSound> = [];
+
+	/**
+	 * Where the player hears from, for `playAt()`. The center of the main camera when `null`.
+	 * @since 6.2.1-fork
+	 */
+	public var listener:Null<flixel.FlxObject> = null;
+
+	/**
+	 * A sound group made the first time its name is asked for, such as "sfx", "voices" or "ui",
+	 * so each kind of sound can have its own volume.
+	 * @since 6.2.1-fork
+	 */
+	public function group(name:String, volume:Float = 1):FlxSoundGroup
+	{
+		var found = _namedGroups.get(name);
+		if (found == null)
+			_namedGroups.set(name, found = new FlxSoundGroup(volume));
+		return found;
+	}
+
+	/**
+	 * Plays a sound with its pitch moved at random by up to `pitchVariance`, so repeated sounds
+	 * don't sound the same. Picks one of `sounds` at random when more than one is given.
+	 * @since 6.2.1-fork
+	 */
+	public function playVaried(sounds:Array<FlxSoundAsset>, volume = 1.0, pitchVariance = 0.08, ?group:FlxSoundGroup):Null<FlxSound>
+	{
+		if (sounds == null || sounds.length == 0)
+			return null;
+		final sound = play(sounds[FlxG.random.int(0, sounds.length - 1)], volume, false, group);
+		#if FLX_PITCH
+		if (sound != null)
+			sound.pitch = 1 + FlxG.random.float(-pitchVariance, pitchVariance);
+		#end
+		return sound;
+	}
+
+	/**
+	 * Plays a sound only if it was not played in the last `minInterval` seconds and fewer than
+	 * `maxInstances` copies of it are playing, so fast repeats don't pile up.
+	 * @since 6.2.1-fork
+	 */
+	public function playLimited(embeddedSound:FlxSoundAsset, minInterval = 0.05, maxInstances = 4, volume = 1.0, ?group:FlxSoundGroup):Null<FlxSound>
+	{
+		final key:String = Std.string(embeddedSound);
+		final now:Float = haxe.Timer.stamp();
+		final last:Null<Float> = _lastPlayed.get(key);
+		if (last != null && now - last < minInterval)
+			return null;
+		var active = _playing.get(key);
+		if (active == null)
+			_playing.set(key, active = []);
+		for (sound in active.copy())
+			if (!sound.playing || !sound.exists)
+				active.remove(sound);
+		if (active.length >= maxInstances)
+			active.shift().stop();
+		final sound = play(embeddedSound, volume, false, group);
+		if (sound != null)
+			active.push(sound);
+		_lastPlayed.set(key, now);
+		return sound;
+	}
+
+	/**
+	 * Plays a sound that comes from a point in the world: it gets quieter with distance from
+	 * `listener` and pans left or right. Pass `source` to have it follow an object while it plays.
+	 * @since 6.2.1-fork
+	 */
+	public function playAt(embeddedSound:FlxSoundAsset, x:Float, y:Float, radius = 600.0, volume = 1.0, ?source:flixel.FlxObject, ?group:FlxSoundGroup, looped = false):Null<FlxSound>
+	{
+		final sound = load(embeddedSound, volume, looped, group, !looped);
+		if (sound == null)
+			return null;
+		final entry = new FlxPositionalSound(sound, x, y, radius, volume, source);
+		_positional.push(entry);
+		updatePositional(entry);
+		sound.play();
+		return sound;
+	}
+
+	function updatePositional(entry:FlxPositionalSound):Void
+	{
+		var listenX:Float = 0;
+		var listenY:Float = 0;
+		if (listener != null)
+		{
+			listenX = listener.x + listener.width / 2;
+			listenY = listener.y + listener.height / 2;
+		}
+		else if (FlxG.camera != null)
+		{
+			listenX = FlxG.camera.scroll.x + FlxG.camera.width / 2;
+			listenY = FlxG.camera.scroll.y + FlxG.camera.height / 2;
+		}
+		if (entry.source != null)
+		{
+			entry.x = entry.source.x + entry.source.width / 2;
+			entry.y = entry.source.y + entry.source.height / 2;
+		}
+		final dx:Float = entry.x - listenX;
+		final dy:Float = entry.y - listenY;
+		final distance:Float = Math.sqrt(dx * dx + dy * dy);
+		final near:Float = Math.max(0, 1 - distance / entry.radius);
+		entry.sound.volume = entry.volume * near * near;
+		entry.sound.pan = Math.max(-1, Math.min(1, dx / entry.radius));
+	}
+
+	function updateAllPositional():Void
+	{
+		if (_positional.length == 0)
+			return;
+		for (entry in _positional.copy())
+		{
+			if (entry.sound == null || !entry.sound.exists || (!entry.sound.playing && !entry.sound.looped))
+			{
+				_positional.remove(entry);
+				continue;
+			}
+			updatePositional(entry);
+		}
+	}
+
 	public function crossFadeMusic(embeddedMusic:FlxSoundAsset, duration = 1.0, volume = 1.0, looped = true, stream:Bool = true, ?group:FlxSoundGroup):FlxSound
 	{
 		if (group == null)
@@ -545,6 +672,8 @@ class SoundFrontEnd
 			
 		if (list != null && list.active)
 			list.update(elapsed);
+
+		updateAllPositional();
 			
 		#if FLX_KEYBOARD
 		if (!FlxInputText.globalManager.isTyping)
@@ -631,3 +760,23 @@ class SoundFrontEnd
 	}
 }
 #end
+
+private class FlxPositionalSound
+{
+	public var sound:flixel.sound.FlxSound;
+	public var x:Float;
+	public var y:Float;
+	public var radius:Float;
+	public var volume:Float;
+	public var source:Null<flixel.FlxObject>;
+
+	public function new(sound:flixel.sound.FlxSound, x:Float, y:Float, radius:Float, volume:Float, source:Null<flixel.FlxObject>)
+	{
+		this.sound = sound;
+		this.x = x;
+		this.y = y;
+		this.radius = Math.max(1, radius);
+		this.volume = volume;
+		this.source = source;
+	}
+}

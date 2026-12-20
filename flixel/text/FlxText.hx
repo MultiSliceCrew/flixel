@@ -979,6 +979,57 @@ class FlxText extends FlxSprite
 		dirty = true;
 	}
 	
+	/**
+	 * Shrinks the font, word wrapping inside `boxWidth`, until the text fits in `boxWidth` x `boxHeight`.
+	 * Starts at `maxSize` (the current size when `-1`) and stops at `minSize`.
+	 * @since 6.2.1-fork
+	 */
+	public function fitText(boxWidth:Float, boxHeight:Float, minSize:Int = 6, maxSize:Int = -1):FlxText
+	{
+		var current:Int = maxSize > 0 ? maxSize : size;
+		fieldWidth = boxWidth;
+		wordWrap = true;
+		while (true)
+		{
+			size = current;
+			if (textField.textHeight + VERTICAL_GUTTER <= boxHeight && textField.textWidth <= boxWidth || current <= minSize)
+				break;
+			current--;
+		}
+		return this;
+	}
+
+	/**
+	 * Cuts the text and ends it with `suffix` so one line of it is no wider than `maxWidth`.
+	 * @since 6.2.1-fork
+	 */
+	public function ellipsis(maxWidth:Float, suffix:String = "..."):FlxText
+	{
+		final full:String = text;
+		final oldWrap:Bool = wordWrap;
+		wordWrap = false;
+		textField.text = full;
+		if (textField.textWidth <= maxWidth)
+		{
+			wordWrap = oldWrap;
+			return this;
+		}
+		var low:Int = 0;
+		var high:Int = full.length;
+		while (low < high)
+		{
+			final middle:Int = (low + high + 1) >> 1;
+			textField.text = StringTools.rtrim(full.substr(0, middle)) + suffix;
+			if (textField.textWidth <= maxWidth)
+				low = middle;
+			else
+				high = middle - 1;
+		}
+		text = StringTools.rtrim(full.substr(0, low)) + suffix;
+		wordWrap = oldWrap;
+		return this;
+	}
+
 	function regenGraphic():Void
 	{
 		if (textField == null || !_regen)

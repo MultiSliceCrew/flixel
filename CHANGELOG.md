@@ -63,6 +63,14 @@
 ### Unreleased (MultiSliceCrew fork)
 
 #### New features:
+- `FlxG.orientation`: New `FlxOrientation` with `current`, `isLandscape`, `isPortrait`, `lock()` with a `lockHandler` for the platform, a `changed` signal and `layout()` callbacks that switch with the screen
+- `FlxRotatePrompt`: A "rotate your device" screen shown while the orientation is wrong, turned on with `FlxG.orientation.showPrompt`
+- `FlxScreen`: Added `scaleFor()` to size controls by millimeters on screen
+- `FlxText`: Added `fitText()` to shrink the font until the text fits a box, and `ellipsis()` to cut one line with "..."
+- `FlxButton`: Added `pressScale`, `hoverScale` and `scaleSpeed` so buttons grow and shrink when touched
+- `FlxSpring`: New spring value with `to()`, `kick()`, `push()`, `snap()` and `FlxSpring.follow()` to bounce any field
+- `FlxSoundGroup`: Added `fadeTo()` and `stop()`
+- `SoundFrontEnd`: Added named groups with `group()`, `playVaried()` with random pitch, `playLimited()` against piled up repeats, and 2D positional sound with `playAt()` and `listener`
 - `FlxCamera`: Added `overscanX` and `overscanY` to draw past the camera edges, so a centered game can fill screens with another aspect ratio, plus `autoOverscan` and `coversGame`
 - `FlxG.cameras`: Added `setOverscan`, `overscan`, `overscanChanged` and `visibleArea`; `FlxG.visibleArea` is the on screen game area, and `FlxG.safeArea` now covers it too
 - `FlxG.screen` (`FlxScreen`): Device type (phone, tablet or desktop, using Android's 600dp rule), DPI, physical size, orientation, `mmToGame` and `inchesToGame`, and a `changed` signal

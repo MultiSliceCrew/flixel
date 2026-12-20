@@ -113,6 +113,18 @@ class FlxScreen
 		return inches * dpi / scale;
 	}
 	
+	/**
+	 * How much to scale a control that is `designSize` game pixels big so it is about `targetMm` on screen,
+	 * kept between `min` and `max`. Use it to size buttons for fingers on any screen.
+	 */
+	public function scaleFor(designSize:Float, targetMm:Float, min:Float = 0.5, max:Float = 2):Float
+	{
+		if (designSize <= 0)
+			return 1;
+		final value:Float = mmToGame(targetMm) / designSize;
+		return Math.max(min, Math.min(max, value));
+	}
+
 	public inline function mmToGame(mm:Float):Float
 	{
 		return inchesToGame(mm / 25.4);

@@ -200,6 +200,26 @@ class FlxTypedButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 	 * Defaults to `Math.POSITIVE_INFINITY` (i.e. no limit).
 	 */
 	public var maxInputMovement:Float = Math.POSITIVE_INFINITY;
+
+	/**
+	 * How big the button gets while pressed, `0.92` shrinks it a little. `1` turns it off.
+	 * @since 6.2.1-fork
+	 */
+	public var pressScale:Float = 1;
+
+	/**
+	 * How big the button gets while the mouse is over it. `1` turns it off.
+	 * @since 6.2.1-fork
+	 */
+	public var hoverScale:Float = 1;
+
+	/**
+	 * How fast the button grows and shrinks to `pressScale` and `hoverScale`.
+	 * @since 6.2.1-fork
+	 */
+	public var scaleSpeed:Float = 20;
+
+	var _feelScale:Float = 1;
 	
 	/**
 	 * Shows the current state of the button, either `NORMAL`,
@@ -353,9 +373,29 @@ class FlxTypedButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 			}
 		}
 		
+		updateFeelScale(elapsed);
 		input.update();
 	}
 	
+	function updateFeelScale(elapsed:Float):Void
+	{
+		final target:Float = switch (status)
+		{
+			case PRESSED: pressScale;
+			case HIGHLIGHT: hoverScale;
+			default: 1;
+		}
+		if (target == _feelScale)
+			return;
+		final blend:Float = Math.min(1, elapsed * scaleSpeed);
+		var next:Float = _feelScale + (target - _feelScale) * blend;
+		if (Math.abs(next - target) < 0.001)
+			next = target;
+		if (_feelScale != 0)
+			scale.scale(next / _feelScale);
+		_feelScale = next;
+	}
+
 	function updateStatusAnimation():Void
 	{
 		animation.play(status.toString());
