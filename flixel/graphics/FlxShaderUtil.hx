@@ -1,5 +1,6 @@
 package flixel.graphics;
 
+import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.tweens.FlxEase.EaseFunction;
 import flixel.tweens.FlxTween;
@@ -10,6 +11,8 @@ import openfl.display.ShaderInput;
 import openfl.display.ShaderParameter;
 import openfl.display3D.Context3DTextureFilter;
 import openfl.display3D.Context3DWrapMode;
+import openfl.filters.BitmapFilter;
+import openfl.filters.ShaderFilter;
 
 class FlxShaderUtil
 {
@@ -182,6 +185,69 @@ class FlxShaderUtil
 			clock.time += (clock.ignoreTimeScale ? raw : FlxG.elapsed) * clock.speed;
 			setFloat(clock.shader, clock.name, clock.time);
 		}
+	}
+
+	/**
+	 * Adds a shader on top of everything a camera draws. Shaders added later run after earlier ones.
+	 * @return The filter that holds the shader.
+	 */
+	public static function addCameraShader(camera:FlxCamera, shader:Shader):ShaderFilter
+	{
+		camera ??= FlxG.camera;
+		final existing = findCameraFilter(camera, shader);
+		if (existing != null)
+			return existing;
+		final filter = new ShaderFilter(shader);
+		final list:Array<BitmapFilter> = camera.filters != null ? camera.filters.copy() : [];
+		list.push(filter);
+		camera.filters = list;
+		return filter;
+	}
+
+	/**
+	 * Removes a shader added with `addCameraShader`.
+	 * @return Whether the shader was found.
+	 */
+	public static function removeCameraShader(camera:FlxCamera, shader:Shader):Bool
+	{
+		camera ??= FlxG.camera;
+		final filter = findCameraFilter(camera, shader);
+		if (filter == null)
+			return false;
+		final list = camera.filters.copy();
+		list.remove(filter);
+		camera.filters = list.length > 0 ? list : null;
+		return true;
+	}
+
+	/**
+	 * Removes every shader filter from a camera, leaving other filters alone.
+	 */
+	public static function clearCameraShaders(camera:FlxCamera):Void
+	{
+		camera ??= FlxG.camera;
+		if (camera.filters == null)
+			return;
+		final list = [for (filter in camera.filters) if (!(filter is ShaderFilter)) filter];
+		camera.filters = list.length > 0 ? list : null;
+	}
+
+	/**
+	 * Whether a camera is drawing with this shader.
+	 */
+	public static function hasCameraShader(camera:FlxCamera, shader:Shader):Bool
+	{
+		return findCameraFilter(camera ?? FlxG.camera, shader) != null;
+	}
+
+	static function findCameraFilter(camera:FlxCamera, shader:Shader):Null<ShaderFilter>
+	{
+		if (camera == null || camera.filters == null)
+			return null;
+		for (filter in camera.filters)
+			if (filter is ShaderFilter && (cast filter : ShaderFilter).shader == shader)
+				return cast filter;
+		return null;
 	}
 
 	static inline function getParam(shader:Shader, name:String):Dynamic

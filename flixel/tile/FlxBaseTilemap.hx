@@ -166,7 +166,7 @@ abstract class FlxBaseTilemap<Tile:FlxObject> extends FlxObject
 	 */
 	public function getRowAt(worldY:Float, bind = false):Int
 	{
-		final result = Math.floor((worldY - y) / getTileWidth());
+		final result = Math.floor((worldY - y) / getTileHeight());
 		
 		if (bind)
 			return result < 0 ? 0 : (result >= heightInTiles ? heightInTiles - 1 : result);
@@ -1893,6 +1893,183 @@ abstract class FlxBaseTilemap<Tile:FlxObject> extends FlxObject
 		return setTileIndex(mapIndex, tileIndex, redraw);
 	}
 	
+	/**
+	 * Sets every tile in a rectangle of the map to `tileIndex`. Parts outside the map are skipped.
+	 *
+	 * @param   column     Left column of the rectangle
+	 * @param   row        Top row of the rectangle
+	 * @param   columns    Width of the rectangle in tiles
+	 * @param   rows       Height of the rectangle in tiles
+	 * @param   tileIndex  The tile to place
+	 * @param   redraw     Whether the graphics should update
+	 * @return  How many tiles changed
+	 */
+	public function fillTiles(column:Int, row:Int, columns:Int, rows:Int, tileIndex:Int, redraw = true):Int
+	{
+		final changed:Array<Int> = [];
+		for (r in row...row + rows)
+			for (c in column...column + columns)
+			{
+				final mapIndex = getMapIndex(c, r);
+				if (mapIndex >= 0 && _data[mapIndex] != tileIndex)
+				{
+					_data[mapIndex] = tileIndex;
+					changed.push(mapIndex);
+				}
+			}
+		refreshTiles(changed, redraw);
+		return changed.length;
+	}
+
+	/**
+	 * Swaps every `oldIndex` tile in the map for `newIndex`.
+	 * @return  How many tiles changed
+	 */
+	public function replaceTiles(oldIndex:Int, newIndex:Int, redraw = true):Int
+	{
+		if (oldIndex == newIndex)
+			return 0;
+		final changed:Array<Int> = [];
+		for (i in 0..._data.length)
+			if (_data[i] == oldIndex)
+			{
+				_data[i] = newIndex;
+				changed.push(i);
+			}
+		refreshTiles(changed, redraw);
+		return changed.length;
+	}
+
+	/**
+	 * How many tiles in the map use `tileIndex`.
+	 */
+	public function countTiles(tileIndex:Int):Int
+	{
+		var count = 0;
+		for (value in _data)
+			if (value == tileIndex)
+				count++;
+		return count;
+	}
+
+	/**
+	 * Paint bucket: changes the touching area of tiles that share the start tile's index.
+	 *
+	 * @param   column     Start column
+	 * @param   row        Start row
+	 * @param   tileIndex  The tile to paint
+	 * @param   diagonal   Whether tiles touching only by a corner count as connected
+	 * @return  How many tiles changed
+	 */
+	public function floodFill(column:Int, row:Int, tileIndex:Int, diagonal = false, redraw = true):Int
+	{
+		final start = getMapIndex(column, row);
+		if (start < 0)
+			return 0;
+		final target = _data[start];
+		if (target == tileIndex)
+			return 0;
+		final changed:Array<Int> = [];
+		final stack:Array<Int> = [start];
+		_data[start] = tileIndex;
+		changed.push(start);
+		while (stack.length > 0)
+		{
+			final index = stack.pop();
+			final c = index % widthInTiles;
+			final r = Std.int(index / widthInTiles);
+			for (dr in -1...2)
+				for (dc in -1...2)
+				{
+					if (dr == 0 && dc == 0)
+						continue;
+					if (!diagonal && dr != 0 && dc != 0)
+						continue;
+					final next = getMapIndex(c + dc, r + dr);
+					if (next >= 0 && _data[next] == target)
+					{
+						_data[next] = tileIndex;
+						changed.push(next);
+						stack.push(next);
+					}
+				}
+		}
+		refreshTiles(changed, redraw);
+		return changed.length;
+	}
+
+	/**
+	 * Copies the tile indices of a rectangle of the map, row by row. Tiles outside the map are `-1`.
+	 */
+	public function copyTiles(column:Int, row:Int, columns:Int, rows:Int):Array<Int>
+	{
+		final result:Array<Int> = [];
+		for (r in row...row + rows)
+			for (c in column...column + columns)
+				result.push(getTileIndex(c, r));
+		return result;
+	}
+
+	/**
+	 * Places tiles copied with `copyTiles`, row by row. Values equal to `skipValue` are left alone.
+	 *
+	 * @param   column     Left column where the tiles go
+	 * @param   row        Top row where the tiles go
+	 * @param   columns    How many tiles each row of `tiles` has
+	 * @param   tiles      The tile indices
+	 * @param   skipValue  Tiles with this value are not placed
+	 * @return  How many tiles changed
+	 */
+	public function pasteTiles(column:Int, row:Int, columns:Int, tiles:Array<Int>, skipValue = -1, redraw = true):Int
+	{
+		if (columns <= 0 || tiles == null)
+			return 0;
+		final changed:Array<Int> = [];
+		for (i in 0...tiles.length)
+		{
+			final value = tiles[i];
+			if (value == skipValue)
+				continue;
+			final mapIndex = getMapIndex(column + i % columns, row + Std.int(i / columns));
+			if (mapIndex >= 0 && _data[mapIndex] != value)
+			{
+				_data[mapIndex] = value;
+				changed.push(mapIndex);
+			}
+		}
+		refreshTiles(changed, redraw);
+		return changed.length;
+	}
+
+	/**
+	 * Whether the tile at a world position collides from any side.
+	 */
+	public function isSolidAt(worldX:Float, worldY:Float):Bool
+	{
+		final mapIndex = getMapIndexAt(worldX, worldY);
+		if (mapIndex < 0)
+			return false;
+		final tile = getTileData(mapIndex);
+		return tile != null && tile.allowCollisions != NONE;
+	}
+
+	function refreshTiles(changed:Array<Int>, redraw:Bool):Void
+	{
+		if (changed.length == 0 || !redraw)
+			return;
+		setDirty();
+		for (mapIndex in changed)
+		{
+			switch (auto)
+			{
+				case OFF:
+					updateTile(_data[mapIndex]);
+				default:
+					updateTileWithAutoTile(mapIndex);
+			}
+		}
+	}
+
 	function setTileHelper(mapIndex:Int, tileIndex:Int, redraw = true):Bool
 	{
 		if (!tileExists(mapIndex))

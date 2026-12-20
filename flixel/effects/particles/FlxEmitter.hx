@@ -12,6 +12,7 @@ import flixel.system.FlxAssets.FlxGraphicAsset;
 import flixel.util.FlxColor;
 import flixel.util.FlxDestroyUtil;
 import flixel.util.FlxDirectionFlags;
+import flixel.util.FlxSignal.FlxTypedSignal;
 import flixel.util.helpers.FlxBounds;
 import flixel.util.helpers.FlxPointRangeBounds;
 import flixel.util.helpers.FlxRangeBounds;
@@ -181,6 +182,44 @@ class FlxTypedEmitter<T:FlxSprite & IFlxParticle> extends FlxTypedGroup<T>
 	public var solid(get, set):Bool;
 	
 	/**
+	 * When set, the emitter moves to the middle of this object every frame, plus `followOffset`.
+	 */
+	public var follow:Null<FlxObject> = null;
+
+	/**
+	 * Offset added to the followed object's middle when `follow` is set.
+	 */
+	public var followOffset(default, null):FlxPoint = FlxPoint.get();
+
+	/**
+	 * Stops new particles from being launched while `true`, without killing the ones already flying.
+	 */
+	public var paused:Bool = false;
+
+	/**
+	 * The most particles launched in one frame by `start` or `burst`. `0` means no limit.
+	 * Extra particles of an explosion are launched over the next frames instead.
+	 */
+	public var maxPerFrame:Int = 0;
+
+	/**
+	 * Multiplies the time used for the emission timer and the particles' movement and life.
+	 */
+	public var timeScale:Float = 1;
+
+	/**
+	 * Dispatched after every particle is launched, with that particle.
+	 */
+	public final onParticleEmit = new FlxTypedSignal<T->Void>();
+
+	/**
+	 * How many particles are alive right now.
+	 */
+	public var activeCount(get, never):Int;
+
+	var _pending:Int = 0;
+
+	/**
 	 * Internal helper for deciding how many particles to launch.
 	 */
 	var _quantity:Int = 0;
@@ -236,6 +275,9 @@ class FlxTypedEmitter<T:FlxSprite & IFlxParticle> extends FlxTypedGroup<T>
 		drag = FlxDestroyUtil.destroy(drag);
 		acceleration = FlxDestroyUtil.destroy(acceleration);
 		_point = FlxDestroyUtil.put(_point);
+		followOffset = FlxDestroyUtil.put(followOffset);
+		onParticleEmit.destroy();
+		follow = null;
 		
 		blend = null;
 		angularAcceleration = null;
@@ -331,14 +373,31 @@ class FlxTypedEmitter<T:FlxSprite & IFlxParticle> extends FlxTypedGroup<T>
 	 */
 	override public function update(elapsed:Float):Void
 	{
-		if (emitting)
+		elapsed *= timeScale;
+
+		if (follow != null)
+		{
+			if (follow.exists)
+			{
+				focusOn(follow);
+				x += followOffset.x;
+				y += followOffset.y;
+			}
+			else
+				follow = null;
+		}
+
+		if (_pending > 0 && !paused)
+			launchPending();
+
+		if (!paused && emitting)
 		{
 			if (_explode)
 				explode();
 			else
 				emitContinuously(elapsed);
 		}
-		else if (_waitForKill)
+		else if (!paused && _waitForKill && _pending <= 0)
 		{
 			_timer += elapsed;
 			
@@ -357,11 +416,78 @@ class FlxTypedEmitter<T:FlxSprite & IFlxParticle> extends FlxTypedGroup<T>
 		var amount:Int = _quantity;
 		if (amount <= 0 || amount > length)
 			amount = length;
-			
+
+		_pending += amount;
+		launchPending();
+		onFinished();
+	}
+
+	function launchPending():Void
+	{
+		var amount = _pending;
+		if (maxPerFrame > 0 && amount > maxPerFrame)
+			amount = maxPerFrame;
+		_pending -= amount;
 		for (i in 0...amount)
 			emitParticle();
-			
-		onFinished();
+	}
+
+	/**
+	 * Launches particles from a point right away, without changing what the emitter is doing.
+	 * Handy for hit sparks or confetti at a spot. Respects `maxPerFrame`.
+	 *
+	 * @param   x          Middle of the burst on the X axis.
+	 * @param   y          Middle of the burst on the Y axis.
+	 * @param   quantity   How many particles to launch.
+	 * @return  This emitter.
+	 */
+	public function burst(x:Float, y:Float, quantity:Int = 10):FlxTypedEmitter<T>
+	{
+		exists = true;
+		visible = true;
+		final oldX = this.x;
+		final oldY = this.y;
+		this.x = x - width / 2;
+		this.y = y - height / 2;
+		var amount = quantity;
+		if (maxPerFrame > 0 && amount > maxPerFrame)
+			amount = maxPerFrame;
+		for (i in 0...amount)
+			emitParticle();
+		this.x = oldX;
+		this.y = oldY;
+		if (!emitting)
+		{
+			_waitForKill = true;
+			_timer = 0;
+		}
+		return this;
+	}
+
+	/**
+	 * Launches particles from the middle of an object.
+	 */
+	public function burstAt(object:FlxObject, quantity:Int = 10):FlxTypedEmitter<T>
+	{
+		object.getMidpoint(_point);
+		return burst(_point.x, _point.y, quantity);
+	}
+
+	/**
+	 * Kills every flying particle at once, keeping the emitter alive.
+	 */
+	public function clearParticles():Void
+	{
+		_pending = 0;
+		for (particle in members)
+			if (particle != null && particle.alive)
+				particle.kill();
+	}
+
+	function get_activeCount():Int
+	{
+		final living = countLiving();
+		return living < 0 ? 0 : living;
 	}
 	
 	function emitContinuously(elapsed:Float):Void
@@ -406,6 +532,7 @@ class FlxTypedEmitter<T:FlxSprite & IFlxParticle> extends FlxTypedGroup<T>
 	{
 		emitting = false;
 		_waitForKill = false;
+		_pending = 0;
 		
 		super.kill();
 	}
@@ -608,6 +735,7 @@ class FlxTypedEmitter<T:FlxSprite & IFlxParticle> extends FlxTypedGroup<T>
 			particle.animation.curAnim.restart();
 			
 		particle.onEmit();
+		onParticleEmit.dispatch(particle);
 		
 		return particle;
 	}

@@ -63,6 +63,16 @@
 ### Unreleased (MultiSliceCrew fork)
 
 #### New features:
+- `FlxEmitter`: Added `follow` with `followOffset`, `paused`, `maxPerFrame` to spread big explosions over frames, `timeScale`, `burst()` and `burstAt()` to launch from a point, `clearParticles()`, `activeCount` and the `onParticleEmit` signal
+- `FlxEmitterPresets`: Ready-made `sparks`, `smoke`, `confetti`, `dust`, `rain` and `sparkle` settings
+- `FlxAfterimage`: Fading copies of a sprite where it was a moment ago, for trails and dashes
+- `FlxHitStop`: `hit()` freezes or slows the game for a moment in real time, `impact()` adds a camera shake and flash
+- `flixel.graphics.shaders`: Ready-made `FlxColorAdjustShader` (brightness, contrast, saturation, hue), `FlxPixelateShader`, `FlxChromaticShader`, `FlxVignetteShader`, `FlxWaveShader`, `FlxOutlineShader` and `FlxBlurShader`
+- `FlxShaderUtil`: Added `addCameraShader`, `removeCameraShader`, `clearCameraShaders` and `hasCameraShader`
+- `FlxBaseTilemap`: Added `fillTiles`, `replaceTiles`, `countTiles`, `floodFill`, `copyTiles`, `pasteTiles` and `isSolidAt`; batch edits redraw once
+- `FlxSpatialHash`: Grid broad phase with `query`, `queryPoint` and static `overlap` and `collide`, faster than the quad tree for many objects of similar size
+- `FlxSave`: Added `autoFlush` with `flushDelay` and `markDirty()`, `dirty`, `flushIfDirty()`, the `onFlushed` and `onFlushError` signals, `getPath` and `setPath` for dotted paths, and `migrate()` with a stored `version`
+- `FlxDebugDraw`: Lines, boxes, circles, points, labels and hitboxes in world space on top of the cameras, in release builds too
 - `FlxG.orientation`: New `FlxOrientation` with `current`, `isLandscape`, `isPortrait`, `lock()` with a `lockHandler` for the platform, a `changed` signal and `layout()` callbacks that switch with the screen
 - `FlxRotatePrompt`: A "rotate your device" screen shown while the orientation is wrong, turned on with `FlxG.orientation.showPrompt`
 - `FlxScreen`: Added `scaleFor()` to size controls by millimeters on screen
@@ -99,6 +109,9 @@
 - `FlxSprite`: `cancelTweens` now also stops tweens on `offset` and `origin`
 - `FlxMath`: Added `remapClamped`, `snapTo`, `pingPong` and `smoothStep`
 - Merged the latest FunkinCrew/flixel changes (queued sound time and a deprecation for backwards compatibility)
+
+#### Bugfixes:
+- `FlxBaseTilemap`: `getRowAt` divided by the tile width instead of the tile height
 
 ### 6.1.2 (December 6, 2025)
 

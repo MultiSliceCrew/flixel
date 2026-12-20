@@ -1,6 +1,7 @@
 package flixel.util;
 
 import flixel.util.FlxDestroyUtil.IFlxDestroyable;
+import flixel.util.FlxSignal.FlxTypedSignal;
 import haxe.Exception;
 import openfl.net.SharedObject;
 import openfl.net.SharedObjectFlushStatus;
@@ -138,6 +139,8 @@ class FlxSave implements IFlxDestroyable
 	 */
 	public function destroy():Void
 	{
+		_autoSaves.remove(this);
+		dirty = false;
 		_sharedObject = null;
 		status = EMPTY;
 		data = null;
@@ -321,7 +324,19 @@ class FlxSave implements IFlxDestroyable
 			status = SAVE_ERROR(ENCODING(e));
 		}
 		
+		final error = status;
 		checkStatus();
+		
+		if (isBound)
+		{
+			dirty = false;
+			onFlushed.dispatch(true);
+		}
+		else
+		{
+			onFlushed.dispatch(false);
+			onFlushError.dispatch(error);
+		}
 		
 		return isBound;
 	}
@@ -426,6 +441,8 @@ class FlxSave implements IFlxDestroyable
 			Reflect.setField(data, key, value);
 			if (flushNow)
 				flush();
+			else
+				markDirty();
 		}
 		return value;
 	}
@@ -450,7 +467,196 @@ class FlxSave implements IFlxDestroyable
 		Reflect.deleteField(data, key);
 		if (flushNow)
 			flush();
+		else
+			markDirty();
 		return true;
+	}
+
+	/**
+	 * Dispatched after every `flush`, with `true` when it worked.
+	 * @since 6.1.2-fork
+	 */
+	public final onFlushed = new FlxTypedSignal<Bool->Void>();
+
+	/**
+	 * Dispatched when a `flush` fails, with the error.
+	 * @since 6.1.2-fork
+	 */
+	public final onFlushError = new FlxTypedSignal<FlxSaveStatus->Void>();
+
+	/**
+	 * Whether `data` changed through `set`, `remove`, `setPath` or `markDirty` since the last `flush`.
+	 * @since 6.1.2-fork
+	 */
+	public var dirty(default, null):Bool = false;
+
+	/**
+	 * When on, a dirty save is flushed by itself `flushDelay` seconds after the last change,
+	 * and right away when the game loses focus or switches state.
+	 * @since 6.1.2-fork
+	 */
+	public var autoFlush(default, set):Bool = false;
+
+	/**
+	 * Seconds to wait after the last change before an automatic flush.
+	 * @since 6.1.2-fork
+	 */
+	public var flushDelay:Float = 1;
+
+	var _changedAt:Float = 0;
+
+	static var _autoSaves:Array<FlxSave> = [];
+	static var _autoHooked:Bool = false;
+
+	/**
+	 * Marks the save as changed, for edits made straight to `data`.
+	 * @since 6.1.2-fork
+	 */
+	public function markDirty():Void
+	{
+		dirty = true;
+		_changedAt = haxe.Timer.stamp();
+	}
+
+	/**
+	 * Flushes only when something changed.
+	 * @return Whether a flush happened and worked.
+	 * @since 6.1.2-fork
+	 */
+	public function flushIfDirty(minFileSize:Int = 0):Bool
+	{
+		return dirty && flush(minFileSize);
+	}
+
+	function set_autoFlush(value:Bool):Bool
+	{
+		autoFlush = value;
+		_autoSaves.remove(this);
+		if (value)
+		{
+			_autoSaves.push(this);
+			hookAutoFlush();
+		}
+		return value;
+	}
+
+	static function hookAutoFlush():Void
+	{
+		if (_autoHooked)
+			return;
+		_autoHooked = true;
+		FlxG.signals.preUpdate.add(() -> autoFlushAll(false));
+		FlxG.signals.focusLost.add(() -> autoFlushAll(true));
+		FlxG.signals.preStateSwitch.add(() -> autoFlushAll(true));
+	}
+
+	static function autoFlushAll(now:Bool):Void
+	{
+		if (_autoSaves.length == 0)
+			return;
+		final time = haxe.Timer.stamp();
+		for (save in _autoSaves.copy())
+			if (save.dirty && (now || time - save._changedAt >= save.flushDelay))
+				save.flush();
+	}
+
+	/**
+	 * Reads a value through nested objects with a dotted path, like `"options.audio.volume"`.
+	 * @since 6.1.2-fork
+	 */
+	public function getPath<T>(path:String, defaultValue:T):T
+	{
+		var node:Dynamic = data;
+		for (part in path.split("."))
+		{
+			if (node == null || !Reflect.hasField(node, part))
+				return defaultValue;
+			node = Reflect.field(node, part);
+		}
+		return node != null ? node : defaultValue;
+	}
+
+	/**
+	 * Writes a value through nested objects with a dotted path, making the objects that are missing.
+	 * @since 6.1.2-fork
+	 */
+	public function setPath<T>(path:String, value:T, flushNow = false):T
+	{
+		if (data == null)
+			return value;
+		final parts = path.split(".");
+		var node:Dynamic = data;
+		for (i in 0...parts.length - 1)
+		{
+			var next:Dynamic = Reflect.field(node, parts[i]);
+			if (next == null || !Reflect.isObject(next) || (next is String))
+			{
+				next = {};
+				Reflect.setField(node, parts[i], next);
+			}
+			node = next;
+		}
+		Reflect.setField(node, parts[parts.length - 1], value);
+		if (flushNow)
+			flush();
+		else
+			markDirty();
+		return value;
+	}
+
+	/**
+	 * The data format version stored by `migrate`, `0` for saves that never ran it.
+	 * @since 6.1.2-fork
+	 */
+	public var version(get, never):Int;
+
+	function get_version():Int
+	{
+		final value:Dynamic = data != null ? Reflect.field(data, VERSION_FIELD) : null;
+		return value is Int ? value : 0;
+	}
+
+	static inline final VERSION_FIELD:String = "__saveVersion";
+
+	/**
+	 * Updates old save data one version at a time. `steps[0]` turns version 0 into 1, `steps[1]` turns 1 into 2,
+	 * and so on. Only the steps after the stored version run, and the new version is stored.
+	 * If a step throws, the version stays at the last step that worked.
+	 *
+	 * @param   steps     Functions that change `data` in place
+	 * @param   flushNow  Whether to flush after the steps ran
+	 * @return  How many steps ran
+	 * @since 6.1.2-fork
+	 */
+	public function migrate(steps:Array<Dynamic->Void>, flushNow = true):Int
+	{
+		if (data == null || steps == null)
+			return 0;
+		var current = version;
+		var ran = 0;
+		while (current < steps.length)
+		{
+			try
+			{
+				steps[current](data);
+			}
+			catch (e)
+			{
+				FlxG.log.error('FlxSave: migration from version $current failed: ${e.message}');
+				break;
+			}
+			current++;
+			ran++;
+			Reflect.setField(data, VERSION_FIELD, current);
+		}
+		if (ran > 0)
+		{
+			if (flushNow)
+				flush();
+			else
+				markDirty();
+		}
+		return ran;
 	}
 
 	public function isEmpty()
