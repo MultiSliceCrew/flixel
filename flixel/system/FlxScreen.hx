@@ -6,7 +6,7 @@ import flixel.FlxObject;
 import flixel.math.FlxRect;
 import flixel.util.FlxSignal.FlxTypedSignal;
 
-enum abstract FlxScreenAnchor(Int)
+enum abstract FlxScreenAlign(Int)
 {
 	var TOP_LEFT;
 	var TOP;
@@ -351,12 +351,18 @@ class FlxScreen
 	{
 		final game = FlxG.game;
 		final stage = game != null ? game.stage : null;
+		final bounds:FlxRect = FlxG.cameras != null ? FlxG.cameras.visibleArea() : FlxRect.get(0, 0, FlxG.width, FlxG.height);
 		if (stage == null || game.scaleX <= 0 || game.scaleY <= 0)
-			return visibleRect.set(0, 0, FlxG.width, FlxG.height);
-		final left:Float = Math.max(0, -game.x / game.scaleX);
-		final top:Float = Math.max(0, -game.y / game.scaleY);
-		final right:Float = Math.min(FlxG.width, (stage.stageWidth - game.x) / game.scaleX);
-		final bottom:Float = Math.min(FlxG.height, (stage.stageHeight - game.y) / game.scaleY);
+		{
+			visibleRect.copyFrom(bounds);
+			bounds.put();
+			return visibleRect;
+		}
+		final left:Float = Math.max(bounds.left, -game.x / game.scaleX);
+		final top:Float = Math.max(bounds.top, -game.y / game.scaleY);
+		final right:Float = Math.min(bounds.right, (stage.stageWidth - game.x) / game.scaleX);
+		final bottom:Float = Math.min(bounds.bottom, (stage.stageHeight - game.y) / game.scaleY);
+		bounds.put();
 		return visibleRect.set(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
 	}
 	
@@ -379,6 +385,14 @@ class FlxScreen
 		final bottom:Float = Math.min(visible.bottom, (stage.stageHeight - insets.bottom * pixelsY - game.y) / game.scaleY);
 		safeRect.set(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
 		#end
+		final stageSafe:FlxRect = FlxG.safeArea;
+		final l:Float = Math.max(safeRect.left, stageSafe.left);
+		final t:Float = Math.max(safeRect.top, stageSafe.top);
+		final r:Float = Math.min(safeRect.right, stageSafe.right);
+		final b:Float = Math.min(safeRect.bottom, stageSafe.bottom);
+		stageSafe.put();
+		if (r > l && b > t)
+			safeRect.set(l, t, r - l, b - t);
 		return safeRect;
 	}
 	
@@ -409,7 +423,7 @@ class FlxScreen
 	 * game pixels in from the edges. Objects with a scroll factor other than `1` are placed for the current
 	 * camera scroll.
 	 */
-	public function anchor(object:FlxObject, align:FlxScreenAnchor, marginX:Float = 0, marginY:Float = 0, ?camera:FlxCamera):FlxObject
+	public function anchor(object:FlxObject, align:FlxScreenAlign, marginX:Float = 0, marginY:Float = 0, ?camera:FlxCamera):FlxObject
 	{
 		if (camera == null)
 			camera = object.camera != null ? object.camera : FlxG.camera;
@@ -461,7 +475,7 @@ class FlxScreen
 	 * Calls `anchor` now and again every time the screen changes size or orientation, until `object` is
 	 * destroyed. Returns a function that stops following.
 	 */
-	public function pin(object:FlxObject, align:FlxScreenAnchor, marginX:Float = 0, marginY:Float = 0, ?camera:FlxCamera):Void->Void
+	public function pin(object:FlxObject, align:FlxScreenAlign, marginX:Float = 0, marginY:Float = 0, ?camera:FlxCamera):Void->Void
 	{
 		anchor(object, align, marginX, marginY, camera);
 		var stop:Void->Void = null;
