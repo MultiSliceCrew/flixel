@@ -1,7 +1,23 @@
 package flixel.system;
 
+import flixel.FlxCamera;
 import flixel.FlxG;
+import flixel.FlxObject;
+import flixel.math.FlxRect;
 import flixel.util.FlxSignal.FlxTypedSignal;
+
+enum abstract FlxScreenAnchor(Int)
+{
+	var TOP_LEFT;
+	var TOP;
+	var TOP_RIGHT;
+	var LEFT;
+	var CENTER;
+	var RIGHT;
+	var BOTTOM_LEFT;
+	var BOTTOM;
+	var BOTTOM_RIGHT;
+}
 
 enum abstract FlxDeviceType(String) to String
 {
@@ -308,5 +324,161 @@ class FlxScreen
 		game.visible = true;
 		scaledTarget.draw(game, scaledMatrix, null, null, null, renderSmoothing);
 		game.visible = false;
+	}
+
+	/**
+	 * Part of the game area that is shown on screen, in game pixels. With a stage wider or taller than the game
+	 * this is the whole game; when the scale mode crops the game it is the uncropped part.
+	 */
+	public var visibleArea(get, never):FlxRect;
+	
+	/**
+	 * Part of `visibleArea` not covered by a notch, rounded corner cutout or system bar, in game pixels.
+	 * Place buttons and other things that must be tapped inside it.
+	 */
+	public var safeArea(get, never):FlxRect;
+	
+	/**
+	 * Extra space kept free from every screen edge by `anchor` and `keepInside`, in game pixels, on top of
+	 * the margin passed to them. Phones with rounded corners need a little.
+	 */
+	public var edgePadding:Float = 0;
+	
+	var visibleRect:FlxRect = FlxRect.get();
+	var safeRect:FlxRect = FlxRect.get();
+	
+	function get_visibleArea():FlxRect
+	{
+		final game = FlxG.game;
+		final stage = game != null ? game.stage : null;
+		if (stage == null || game.scaleX <= 0 || game.scaleY <= 0)
+			return visibleRect.set(0, 0, FlxG.width, FlxG.height);
+		final left:Float = Math.max(0, -game.x / game.scaleX);
+		final top:Float = Math.max(0, -game.y / game.scaleY);
+		final right:Float = Math.min(FlxG.width, (stage.stageWidth - game.x) / game.scaleX);
+		final bottom:Float = Math.min(FlxG.height, (stage.stageHeight - game.y) / game.scaleY);
+		return visibleRect.set(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
+	}
+	
+	function get_safeArea():FlxRect
+	{
+		final visible:FlxRect = get_visibleArea();
+		safeRect.copyFrom(visible);
+		#if lime
+		final game = FlxG.game;
+		final stage = game != null ? game.stage : null;
+		final window = stage != null ? stage.window : null;
+		if (window == null || window.width <= 0 || game.scaleX <= 0)
+			return safeRect;
+		final insets = window.safeAreaInsets;
+		final pixelsX:Float = stage.stageWidth / window.width;
+		final pixelsY:Float = stage.stageHeight / window.height;
+		final left:Float = Math.max(visible.left, (insets.left * pixelsX - game.x) / game.scaleX);
+		final top:Float = Math.max(visible.top, (insets.top * pixelsY - game.y) / game.scaleY);
+		final right:Float = Math.min(visible.right, (stage.stageWidth - insets.right * pixelsX - game.x) / game.scaleX);
+		final bottom:Float = Math.min(visible.bottom, (stage.stageHeight - insets.bottom * pixelsY - game.y) / game.scaleY);
+		safeRect.set(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
+		#end
+		return safeRect;
+	}
+	
+	/**
+	 * The safe area as seen through `camera`, in world coordinates, so an object drawn by that camera can be
+	 * placed in it. Takes the camera position, zoom and scroll into account.
+	 */
+	public function safeAreaFor(?camera:FlxCamera, ?result:FlxRect):FlxRect
+	{
+		if (camera == null)
+			camera = FlxG.camera;
+		if (result == null)
+			result = FlxRect.get();
+		final area:FlxRect = get_safeArea();
+		final pad:Float = Math.max(0, edgePadding);
+		final left:Float = Math.max(area.left + pad, camera.x);
+		final top:Float = Math.max(area.top + pad, camera.y);
+		final right:Float = Math.min(area.right - pad, camera.x + camera.width * camera.zoom);
+		final bottom:Float = Math.min(area.bottom - pad, camera.y + camera.height * camera.zoom);
+		final zoom:Float = camera.zoom > 0 ? camera.zoom : 1;
+		final worldLeft:Float = camera.scroll.x + camera.viewMarginX + (left - camera.x) / zoom;
+		final worldTop:Float = camera.scroll.y + camera.viewMarginY + (top - camera.y) / zoom;
+		return result.set(worldLeft, worldTop, Math.max(0, (right - left) / zoom), Math.max(0, (bottom - top) / zoom));
+	}
+	
+	/**
+	 * Moves `object` to a corner, edge or the center of the safe area of `camera`, `marginX` and `marginY`
+	 * game pixels in from the edges. Objects with a scroll factor other than `1` are placed for the current
+	 * camera scroll.
+	 */
+	public function anchor(object:FlxObject, align:FlxScreenAnchor, marginX:Float = 0, marginY:Float = 0, ?camera:FlxCamera):FlxObject
+	{
+		if (camera == null)
+			camera = object.camera != null ? object.camera : FlxG.camera;
+		final area:FlxRect = safeAreaFor(camera);
+		final parallaxX:Float = camera.scroll.x * (1 - object.scrollFactor.x);
+		final parallaxY:Float = camera.scroll.y * (1 - object.scrollFactor.y);
+		final horizontal:Int = switch (align)
+		{
+			case TOP_LEFT, LEFT, BOTTOM_LEFT: -1;
+			case TOP_RIGHT, RIGHT, BOTTOM_RIGHT: 1;
+			default: 0;
+		}
+		final vertical:Int = switch (align)
+		{
+			case TOP_LEFT, TOP, TOP_RIGHT: -1;
+			case BOTTOM_LEFT, BOTTOM, BOTTOM_RIGHT: 1;
+			default: 0;
+		}
+		object.x = (horizontal < 0 ? area.left + marginX : horizontal > 0 ? area.right - marginX - object.width : area.x + (area.width - object.width) / 2) - parallaxX;
+		object.y = (vertical < 0 ? area.top + marginY : vertical > 0 ? area.bottom - marginY - object.height : area.y + (area.height - object.height) / 2) - parallaxY;
+		area.put();
+		return object;
+	}
+	
+	/**
+	 * Pushes `object` back inside the safe area of `camera` when part of it is outside, keeping `margin`
+	 * game pixels from the edges. Returns `true` when it moved.
+	 */
+	public function keepInside(object:FlxObject, margin:Float = 0, ?camera:FlxCamera):Bool
+	{
+		if (camera == null)
+			camera = object.camera != null ? object.camera : FlxG.camera;
+		final area:FlxRect = safeAreaFor(camera);
+		final parallaxX:Float = camera.scroll.x * (1 - object.scrollFactor.x);
+		final parallaxY:Float = camera.scroll.y * (1 - object.scrollFactor.y);
+		final screenX:Float = object.x + parallaxX;
+		final screenY:Float = object.y + parallaxY;
+		final x:Float = Math.max(area.left + margin, Math.min(screenX, area.right - margin - object.width));
+		final y:Float = Math.max(area.top + margin, Math.min(screenY, area.bottom - margin - object.height));
+		area.put();
+		if (x == screenX && y == screenY)
+			return false;
+		object.x = x - parallaxX;
+		object.y = y - parallaxY;
+		return true;
+	}
+	
+	/**
+	 * Calls `anchor` now and again every time the screen changes size or orientation, until `object` is
+	 * destroyed. Returns a function that stops following.
+	 */
+	public function pin(object:FlxObject, align:FlxScreenAnchor, marginX:Float = 0, marginY:Float = 0, ?camera:FlxCamera):Void->Void
+	{
+		anchor(object, align, marginX, marginY, camera);
+		var stop:Void->Void = null;
+		final follow = function(_:Int, _:Int):Void
+		{
+			if (object.scrollFactor == null)
+			{
+				stop();
+				return;
+			}
+			anchor(object, align, marginX, marginY, camera);
+		};
+		stop = function():Void
+		{
+			FlxG.signals.gameResized.remove(follow);
+		};
+		FlxG.signals.gameResized.add(follow);
+		return stop;
 	}
 }
