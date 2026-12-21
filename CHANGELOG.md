@@ -73,6 +73,7 @@
 - `FlxGamepadRumble` and `FlxRumblePattern`: rumble patterns made of steps, with `tick`, `tap`, `hit`, `heavy`, `double`, `heartbeat`, `rise` and `beats` presets, priorities, loops and a global `enabled` and `scale`; `FlxGamepad.playRumble()` and `FlxG.gamepads.playRumbleAll()`
 - `FlxGamepad`: `holdTime()`, `repeated()` and `menuRepeat()` for held buttons and directions that repeat like a held key
 - `FlxGamepad`: `guid`, `controllerType`, `promptStyle` and `buttonName()` to show the right button names (Cross, Circle, B, ZR, Options...) for each controller
+- `FlxScreen`: `renderScale` draws the game at a lower resolution and stretches it over the same area of the window, keeping letterboxing, tall screens and notches in place, with `renderSmoothing`
 - `FlxGamepadManager`: player slots with `slot`, `getBySlot()`, `setSlot()`, `maxSlots` and `slotChanged`; a controller that reconnects gets its old slot back. Also `firstJustPressedGamepad()`
 - `FlxEmitter`: Added `follow` with `followOffset`, `paused`, `maxPerFrame` to spread big explosions over frames, `timeScale`, `burst()` and `burstAt()` to launch from a point, `clearParticles()`, `activeCount` and the `onParticleEmit` signal
 - `FlxEmitterPresets`: Ready-made `sparks`, `smoke`, `confetti`, `dust`, `rain` and `sparkle` settings

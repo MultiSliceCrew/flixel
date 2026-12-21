@@ -214,4 +214,99 @@ class FlxScreen
 		
 	inline function get_isLandscape():Bool
 		return !isPortrait;
+
+	/**
+	 * The share of the screen resolution the game draws at, from `0.25` to `1`.
+	 * Below `1` the game is drawn into a smaller texture every frame and stretched over the same area of the
+	 * window, so it keeps its size and position (letterboxing, notches and tall screens included) while the GPU
+	 * fills fewer pixels. Anything added to the stage outside `FlxG.game` stays at full resolution.
+	 */
+	public var renderScale(default, set):Float = 1;
+	
+	/**
+	 * Smooth the stretched picture when `renderScale` is below `1`.
+	 */
+	public var renderSmoothing:Bool = true;
+	
+	var scaledView:Null<openfl.display.Bitmap> = null;
+	var scaledTarget:Null<openfl.display.BitmapData> = null;
+	var scaledMatrix:openfl.geom.Matrix = new openfl.geom.Matrix();
+	var scaledHooked:Bool = false;
+	
+	function set_renderScale(value:Float):Float
+	{
+		var clamped = Math.isNaN(value) ? 1 : Math.max(0.25, Math.min(1, value));
+		if (clamped >= 0.999)
+			clamped = 1;
+		renderScale = clamped;
+		if (clamped < 1)
+			startScaledRender();
+		else
+			stopScaledRender();
+		return renderScale;
+	}
+	
+	function startScaledRender():Void
+	{
+		if (scaledHooked || FlxG.game == null)
+			return;
+		scaledHooked = true;
+		FlxG.signals.postDraw.add(drawScaled);
+	}
+	
+	function stopScaledRender():Void
+	{
+		if (!scaledHooked)
+			return;
+		scaledHooked = false;
+		FlxG.signals.postDraw.remove(drawScaled);
+		if (FlxG.game != null)
+			FlxG.game.visible = true;
+		if (scaledView != null && scaledView.parent != null)
+			scaledView.parent.removeChild(scaledView);
+		scaledView = null;
+		if (scaledTarget != null)
+			scaledTarget.dispose();
+		scaledTarget = null;
+	}
+	
+	function drawScaled():Void
+	{
+		final game = FlxG.game;
+		if (game == null || game.stage == null)
+			return;
+		final stage = game.stage;
+		final width = Math.ceil(stage.stageWidth * renderScale);
+		final height = Math.ceil(stage.stageHeight * renderScale);
+		if (width <= 0 || height <= 0)
+			return;
+		
+		if (scaledTarget == null || scaledTarget.width != width || scaledTarget.height != height)
+		{
+			if (scaledTarget != null)
+				scaledTarget.dispose();
+			scaledTarget = new openfl.display.BitmapData(width, height, false, 0xFF000000);
+			if (scaledView != null)
+				scaledView.bitmapData = scaledTarget;
+		}
+		if (scaledView == null)
+			scaledView = new openfl.display.Bitmap(scaledTarget);
+		final parent = game.parent;
+		if (parent != null && scaledView.parent != parent)
+			parent.addChildAt(scaledView, parent.getChildIndex(game) + 1);
+		else if (parent != null && parent.getChildIndex(scaledView) != parent.getChildIndex(game) + 1)
+			parent.setChildIndex(scaledView, Std.int(Math.min(parent.numChildren - 1, parent.getChildIndex(game) + 1)));
+		scaledView.smoothing = renderSmoothing;
+		scaledView.scaleX = stage.stageWidth / width;
+		scaledView.scaleY = stage.stageHeight / height;
+		scaledView.x = 0;
+		scaledView.y = 0;
+		
+		scaledMatrix.copyFrom(game.transform.concatenatedMatrix);
+		scaledMatrix.scale(width / stage.stageWidth, height / stage.stageHeight);
+		scaledTarget.fillRect(scaledTarget.rect, 0xFF000000);
+		game.visible = true;
+		scaledTarget.draw(game, scaledMatrix, null, null, null, renderSmoothing);
+		game.visible = false;
+	}
 }
