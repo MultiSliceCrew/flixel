@@ -143,6 +143,7 @@ class FlxDrawQuadsItem extends FlxDrawBaseItem<FlxDrawQuadsItem>
 		final shader = shader != null ? shader : graphics.shader;
 		shader.bitmap.input = graphics.bitmap;
 		shader.bitmap.filter = (camera.antialiasing || antialiasing) ? LINEAR : NEAREST;
+		shader.bitmap.mipFilter = openfl.display.RenderQuality.mipFilterFor(graphics.bitmap, camera.antialiasing || antialiasing);
 		shader.bitmap.blendTarget = blendTarget;
 		shader.alpha.value = alphas;
 		
