@@ -236,6 +236,7 @@ class FlxScreen
 	 * Below `1` the game is drawn into a smaller texture every frame and stretched over the same area of the
 	 * window, so it keeps its size and position (letterboxing, notches and tall screens included) while the GPU
 	 * fills fewer pixels. Anything added to the stage outside `FlxG.game` stays at full resolution.
+	 * The smaller picture is drawn on the GPU; without hardware rendering the game is drawn at full resolution.
 	 */
 	public var renderScale(default, set):Float = 1;
 	
@@ -297,13 +298,25 @@ class FlxScreen
 		if (width <= 0 || height <= 0)
 			return;
 		
+		final context = stage.context3D;
+		if (context == null)
+		{
+			game.visible = true;
+			if (scaledView != null && scaledView.parent != null)
+				scaledView.parent.removeChild(scaledView);
+			return;
+		}
+		
 		if (scaledTarget == null || scaledTarget.width != width || scaledTarget.height != height)
 		{
 			if (scaledTarget != null)
 				scaledTarget.dispose();
-			scaledTarget = new openfl.display.BitmapData(width, height, false, 0xFF000000);
+			final created = new openfl.display.BitmapData(width, height, true, 0xFF000000);
+			created.getTexture(context);
+			created.disposeImage();
+			scaledTarget = created;
 			if (scaledView != null)
-				scaledView.bitmapData = scaledTarget;
+				scaledView.bitmapData = created;
 		}
 		if (scaledView == null)
 			scaledView = new openfl.display.Bitmap(scaledTarget);
@@ -320,7 +333,9 @@ class FlxScreen
 		
 		scaledMatrix.copyFrom(game.transform.concatenatedMatrix);
 		scaledMatrix.scale(width / stage.stageWidth, height / stage.stageHeight);
-		scaledTarget.fillRect(scaledTarget.rect, 0xFF000000);
+		context.setRenderToTexture(scaledTarget.getTexture(context), true);
+		context.clear(0, 0, 0, 1, 1, 0);
+		context.setRenderToBackBuffer();
 		game.visible = true;
 		scaledTarget.draw(game, scaledMatrix, null, null, null, renderSmoothing);
 		game.visible = false;
