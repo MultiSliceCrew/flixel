@@ -3,6 +3,7 @@ package flixel.input.gamepad;
 import flixel.util.FlxColor;
 import flixel.input.FlxInput.FlxInputState;
 import flixel.input.gamepad.FlxGamepadMappedInput;
+import flixel.input.gamepad.FlxGamepadRumble;
 import flixel.input.gamepad.lists.FlxGamepadAnalogList;
 import flixel.input.gamepad.lists.FlxGamepadButtonList;
 import flixel.input.gamepad.lists.FlxGamepadMotionValueList;
@@ -138,10 +139,26 @@ class FlxGamepad implements IFlxDestroyable
 	#end
 	
 	var buttons:Array<FlxGamepadButton> = [];
+
+	/**
+	 * Plays rumble patterns on this gamepad. See `playRumble()`.
+	 */
+	public var rumbler(default, null):FlxGamepadRumble;
+
+	/**
+	 * The player slot this gamepad was given by `FlxG.gamepads`, from `0`, or `-1`.
+	 * A gamepad that reconnects gets its old slot back.
+	 */
+	public var slot(default, null):Int = -1;
+
+	var holdTimes:Map<Int, Float> = new Map();
+	var menuHold:Float = 0;
+	var menuHeld:Int = 0;
 	
 	public function new(ID:Int, Manager:FlxGamepadManager, ?Model:FlxGamepadModel, ?Attachment:FlxGamepadAttachment)
 	{
 		id = ID;
+		rumbler = new FlxGamepadRumble(this);
 		
 		manager = Manager;
 		
@@ -262,6 +279,175 @@ class FlxGamepad implements IFlxDestroyable
 				button.update();
 			}
 		}
+
+		updateHoldTimes(FlxG.elapsed);
+		rumbler.update(FlxG.elapsed);
+	}
+
+	function updateHoldTimes(elapsed:Float):Void
+	{
+		var released:Array<Int> = null;
+		for (key in holdTimes.keys())
+		{
+			var id:FlxGamepadInputID = key;
+			if (checkStatus(id, PRESSED))
+				holdTimes.set(key, holdTimes.get(key) + elapsed);
+			else
+			{
+				if (released == null)
+					released = [];
+				released.push(key);
+			}
+		}
+		if (released != null)
+			for (key in released)
+				holdTimes.remove(key);
+	}
+
+	/**
+	 * Seconds `id` has been held down, or `0` when it is up. Starts counting the first time it is asked for.
+	 */
+	public function holdTime(id:FlxGamepadInputID):Float
+	{
+		var key:Int = id;
+		if (!holdTimes.exists(key))
+		{
+			holdTimes.set(key, checkStatus(id, PRESSED) ? 0.0001 : 0);
+			return 0;
+		}
+		return holdTimes.get(key);
+	}
+
+	/**
+	 * True on the frame `id` is pressed and then again every `rate` seconds once it has been held for `delay`
+	 * seconds, like a key held down in a text box. Good for scrolling through menus and lists.
+	 */
+	public function repeated(id:FlxGamepadInputID, delay:Float = 0.4, rate:Float = 0.08):Bool
+	{
+		if (checkStatus(id, JUST_PRESSED))
+		{
+			holdTime(id);
+			return true;
+		}
+		var held = holdTime(id);
+		return held >= delay && crossed(held - delay, FlxG.elapsed, rate);
+	}
+
+	/**
+	 * Directions from the d-pad or left stick that were just pressed or are repeating, as in `repeated()`.
+	 * Diagonals count for both directions. Use it to move a menu cursor.
+	 */
+	public function menuRepeat(delay:Float = 0.4, rate:Float = 0.08, threshold:Float = 0.5):flixel.util.FlxDirectionFlags
+	{
+		var current = menuDirection(threshold);
+		var bits:Int = current.toInt();
+		if (bits == 0)
+		{
+			menuHeld = 0;
+			menuHold = 0;
+			return flixel.util.FlxDirectionFlags.NONE;
+		}
+		if (bits != menuHeld)
+		{
+			var fresh = bits & ~menuHeld;
+			menuHeld = bits;
+			menuHold = 0;
+			return flixel.util.FlxDirectionFlags.fromInt(fresh != 0 ? fresh : bits);
+		}
+		menuHold += FlxG.elapsed;
+		if (menuHold >= delay && crossed(menuHold - delay, FlxG.elapsed, rate))
+			return current;
+		return flixel.util.FlxDirectionFlags.NONE;
+	}
+
+	static inline function crossed(time:Float, elapsed:Float, rate:Float):Bool
+	{
+		if (rate <= 0)
+			return true;
+		var before = time - elapsed;
+		return before < 0 || Math.floor(time / rate) != Math.floor(before / rate);
+	}
+
+	/**
+	 * Plays a rumble pattern, such as `FlxRumblePattern.tap()` or a preset name, scaled by `strength`.
+	 * A pattern with a higher `priority` replaces the one playing.
+	 */
+	public function playRumble(pattern:FlxRumblePattern, strength:Float = 1, priority:Int = 0):Bool
+	{
+		return rumbler.play(pattern, strength, priority);
+	}
+
+	/**
+	 * The SDL GUID of the controller, the same every time the same kind of controller connects.
+	 */
+	public var guid(get, never):String;
+
+	function get_guid():String
+	{
+		var gamepad = limeGamepad();
+		return gamepad != null ? gamepad.guid : "";
+	}
+
+	/**
+	 * The controller family as SDL reports it: `XBOX360`, `XBOXONE`, `PS4`, `PS5`, `NINTENDO_SWITCH_PRO`, `STEAM` and so on.
+	 */
+	public var controllerType(get, never):String;
+
+	function get_controllerType():String
+	{
+		#if (FLX_GAMEINPUT_API && lime)
+		var gamepad = limeGamepad();
+		return gamepad != null ? gamepad.type.toString() : "UNKNOWN";
+		#else
+		return "UNKNOWN";
+		#end
+	}
+
+	/**
+	 * The broad style of button prompts to show for this controller: `"xbox"`, `"playstation"`, `"nintendo"` or `"generic"`.
+	 */
+	public var promptStyle(get, never):String;
+
+	function get_promptStyle():String
+	{
+		var type = controllerType;
+		if (StringTools.startsWith(type, "PS") || model == PS4 || model == PS5 || model == PSVITA)
+			return "playstation";
+		if (StringTools.startsWith(type, "NINTENDO") || type == "GAMECUBE" || model == SWITCH_PRO || model == SWITCH_JOYCON_LEFT || model == SWITCH_JOYCON_RIGHT)
+			return "nintendo";
+		if (StringTools.startsWith(type, "XBOX") || model == XINPUT)
+			return "xbox";
+		return "generic";
+	}
+
+	/**
+	 * The name printed on a button of this controller, for prompts like "Press Cross to continue".
+	 * Face buttons follow their position: `A` (bottom) is "Cross" on PlayStation and "B" on Nintendo pads.
+	 */
+	public function buttonName(id:FlxGamepadInputID):String
+	{
+		var style = promptStyle;
+		return switch (id)
+		{
+			case A: style == "playstation" ? "Cross" : (style == "nintendo" ? "B" : "A");
+			case B: style == "playstation" ? "Circle" : (style == "nintendo" ? "A" : "B");
+			case X: style == "playstation" ? "Square" : (style == "nintendo" ? "Y" : "X");
+			case Y: style == "playstation" ? "Triangle" : (style == "nintendo" ? "X" : "Y");
+			case LEFT_SHOULDER: style == "playstation" ? "L1" : (style == "nintendo" ? "L" : "LB");
+			case RIGHT_SHOULDER: style == "playstation" ? "R1" : (style == "nintendo" ? "R" : "RB");
+			case LEFT_TRIGGER: style == "playstation" ? "L2" : (style == "nintendo" ? "ZL" : "LT");
+			case RIGHT_TRIGGER: style == "playstation" ? "R2" : (style == "nintendo" ? "ZR" : "RT");
+			case LEFT_STICK_CLICK: style == "playstation" ? "L3" : "LS";
+			case RIGHT_STICK_CLICK: style == "playstation" ? "R3" : "RS";
+			case START: style == "playstation" ? "Options" : (style == "nintendo" ? "+" : "Menu");
+			case BACK: style == "playstation" ? "Share" : (style == "nintendo" ? "-" : "View");
+			case GUIDE: style == "playstation" ? "PS" : (style == "nintendo" ? "Home" : "Guide");
+			case DPAD_UP: "Up";
+			case DPAD_DOWN: "Down";
+			case DPAD_LEFT: "Left";
+			case DPAD_RIGHT: "Right";
+			default: id.toString();
+		}
 	}
 	
 	public function reset():Void
@@ -289,6 +475,11 @@ class FlxGamepad implements IFlxDestroyable
 	
 	public function destroy():Void
 	{
+		if (rumbler != null)
+		{
+			rumbler.stop();
+			rumbler.destroy();
+		}
 		connected = false;
 		
 		buttons = null;

@@ -70,6 +70,10 @@
 - `FlxScreenTransition`: `FADE`, `WIPE`, `IRIS`, `BLINDS` and `DIAMONDS` transitions above every camera, `switchState()` and `switchWhenReady()` to load while the screen is covered
 - `FlxInputMap`: Named actions bound to keys and controller buttons, rebinding, defaults, conflicts, `axis()` and saving to a `FlxSave`
 - `FlxComboDetector`: Detects action sequences such as cheat codes and dashes, with a built-in input buffer
+- `FlxGamepadRumble` and `FlxRumblePattern`: rumble patterns made of steps, with `tick`, `tap`, `hit`, `heavy`, `double`, `heartbeat`, `rise` and `beats` presets, priorities, loops and a global `enabled` and `scale`; `FlxGamepad.playRumble()` and `FlxG.gamepads.playRumbleAll()`
+- `FlxGamepad`: `holdTime()`, `repeated()` and `menuRepeat()` for held buttons and directions that repeat like a held key
+- `FlxGamepad`: `guid`, `controllerType`, `promptStyle` and `buttonName()` to show the right button names (Cross, Circle, B, ZR, Options...) for each controller
+- `FlxGamepadManager`: player slots with `slot`, `getBySlot()`, `setSlot()`, `maxSlots` and `slotChanged`; a controller that reconnects gets its old slot back. Also `firstJustPressedGamepad()`
 - `FlxEmitter`: Added `follow` with `followOffset`, `paused`, `maxPerFrame` to spread big explosions over frames, `timeScale`, `burst()` and `burstAt()` to launch from a point, `clearParticles()`, `activeCount` and the `onParticleEmit` signal
 - `FlxEmitterPresets`: Ready-made `sparks`, `smoke`, `confetti`, `dust`, `rain` and `sparkle` settings
 - `FlxAfterimage`: Fading copies of a sprite where it was a moment ago, for trails and dashes

@@ -56,6 +56,19 @@ class FlxGamepadManager implements IFlxInputManager
 	 * @since 5.9.0
 	 */
 	public var acceptMode:FlxGamepadAcceptMode = BOTTOM;
+
+	/**
+	 * How many player slots `slotOf` hands out. Gamepads past this get slot `-1`.
+	 */
+	public var maxSlots:Int = 4;
+
+	/**
+	 * Fires with a gamepad and its new slot when slots are given or changed.
+	 */
+	public final slotChanged = new FlxTypedSignal<(gamepad:FlxGamepad, slot:Int) -> Void>();
+
+	var slotOwners:Array<Null<FlxGamepad>> = [];
+	var slotGuids:Array<String> = [];
 	
 	/**
 	 * Stores all gamepads - can have null entries, but index matches event.device
@@ -89,6 +102,8 @@ class FlxGamepadManager implements IFlxInputManager
 		
 		if (gamepad != null)
 		{
+			if (gamepad.slot >= 0 && slotOwners[gamepad.slot] == gamepad)
+				slotOwners[gamepad.slot] = null;
 			_gamepads[GamepadID] = null;
 			
 			var i = _activeGamepads.indexOf(gamepad);
@@ -135,8 +150,100 @@ class FlxGamepadManager implements IFlxInputManager
 		lastActive = gamepad;
 		if (firstActive == null)
 			firstActive = gamepad;
-			
+
 		return gamepad;
+	}
+
+	function giveSlot(gamepad:FlxGamepad):Void
+	{
+		var guid = gamepad.guid;
+		var chosen = -1;
+		if (guid != "")
+			for (i in 0...maxSlots)
+				if (slotOwners[i] == null && slotGuids[i] == guid)
+				{
+					chosen = i;
+					break;
+				}
+		if (chosen < 0)
+			for (i in 0...maxSlots)
+				if (slotOwners[i] == null && (slotGuids[i] == null || slotGuids[i] == ""))
+				{
+					chosen = i;
+					break;
+				}
+		if (chosen < 0)
+			for (i in 0...maxSlots)
+				if (slotOwners[i] == null)
+				{
+					chosen = i;
+					break;
+				}
+		if (chosen < 0)
+			return;
+		slotOwners[chosen] = gamepad;
+		slotGuids[chosen] = guid;
+		@:privateAccess gamepad.slot = chosen;
+		slotChanged.dispatch(gamepad, chosen);
+	}
+
+	/**
+	 * The gamepad in player slot `slot`, or null.
+	 */
+	public function getBySlot(slot:Int):Null<FlxGamepad>
+	{
+		return slot >= 0 && slot < slotOwners.length ? slotOwners[slot] : null;
+	}
+
+	/**
+	 * Moves `gamepad` to `slot`, swapping with the gamepad there, for a "press a button to join" screen.
+	 */
+	public function setSlot(gamepad:FlxGamepad, slot:Int):Void
+	{
+		if (gamepad == null || slot < 0 || slot >= maxSlots || gamepad.slot == slot)
+			return;
+		var other = getBySlot(slot);
+		var old = gamepad.slot;
+		if (old >= 0)
+		{
+			slotOwners[old] = other;
+			slotGuids[old] = other != null ? other.guid : null;
+			if (other != null)
+			{
+				@:privateAccess other.slot = old;
+				slotChanged.dispatch(other, old);
+			}
+		}
+		else if (other != null)
+		{
+			@:privateAccess other.slot = -1;
+			slotChanged.dispatch(other, -1);
+		}
+		slotOwners[slot] = gamepad;
+		slotGuids[slot] = gamepad.guid;
+		@:privateAccess gamepad.slot = slot;
+		slotChanged.dispatch(gamepad, slot);
+	}
+
+	/**
+	 * Plays a rumble pattern on every connected gamepad.
+	 */
+	public function playRumbleAll(pattern:FlxGamepadRumble.FlxRumblePattern, strength:Float = 1, priority:Int = 0):Void
+	{
+		for (gamepad in _activeGamepads)
+			if (gamepad != null && gamepad.connected)
+				gamepad.playRumble(pattern, strength, priority);
+	}
+
+	/**
+	 * The first gamepad with a button that was just pressed, or null. Handy for "press any button" screens.
+	 */
+	public function firstJustPressedGamepad():Null<FlxGamepad>
+	{
+		for (gamepad in _activeGamepads)
+			if (gamepad != null && gamepad.anyButton(JUST_PRESSED))
+				return gamepad;
+		return null;
 	}
 	
 	/**
@@ -404,6 +511,8 @@ class FlxGamepadManager implements IFlxInputManager
 			
 		var gamepad:FlxGamepad = createByID(id, getModelFromDeviceName(Device.name));
 		gamepad._device = Device;
+		if (gamepad.slot < 0)
+			giveSlot(gamepad);
 		
 		deviceConnected.dispatch(gamepad);
 	}
@@ -610,6 +719,8 @@ class FlxGamepadManager implements IFlxInputManager
 	function handleDeviceAdded(event:JoystickEvent):Void
 	{
 		var gamepad = createByID(event.device, getModelFromJoystick(event.x));
+		if (gamepad.slot < 0)
+			giveSlot(gamepad);
 		deviceConnected.dispatch(gamepad);
 	}
 	
