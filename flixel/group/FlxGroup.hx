@@ -225,8 +225,88 @@ class FlxTypedGroup<T:FlxBasic> extends FlxBasic implements IFlxGroupable<T>
 	/**
 	 * Automatically goes through and calls render on everything you added.
 	 */
+	/**
+	 * When set, members are kept in this order before every draw, with a stable insertion sort that is fast
+	 * when the order barely changes. Use helpers like `FlxDrawOrder.byY` or `FlxDrawOrder.byBottom`.
+	 * Empty slots go to the end.
+	 */
+	public var autoSort:Null<(T, T) -> Int> = null;
+	
+	/**
+	 * Puts the members in `autoSort` order right now.
+	 */
+	public function applyAutoSort():Void
+	{
+		if (autoSort == null)
+			return;
+		final list = members;
+		for (i in 1...list.length)
+		{
+			final item = list[i];
+			var j = i - 1;
+			while (j >= 0 && compareForSort(list[j], item) > 0)
+			{
+				list[j + 1] = list[j];
+				j--;
+			}
+			list[j + 1] = item;
+		}
+	}
+	
+	inline function compareForSort(a:Null<T>, b:Null<T>):Int
+	{
+		return a == null ? (b == null ? 0 : 1) : (b == null ? -1 : autoSort(a, b));
+	}
+	
+	/**
+	 * Moves a member so it draws after (on top of) every other member.
+	 */
+	public function bringToFront(member:T):Bool
+	{
+		if (!members.remove(member))
+			return false;
+		members.push(member);
+		return true;
+	}
+	
+	/**
+	 * Moves a member so it draws before (under) every other member.
+	 */
+	public function sendToBack(member:T):Bool
+	{
+		if (!members.remove(member))
+			return false;
+		members.unshift(member);
+		return true;
+	}
+	
+	/**
+	 * Moves a member right after `other`, so it draws just on top of it.
+	 */
+	public function moveAbove(member:T, other:T):Bool
+	{
+		if (member == other || members.indexOf(other) < 0 || !members.remove(member))
+			return false;
+		members.insert(members.indexOf(other) + 1, member);
+		return true;
+	}
+	
+	/**
+	 * Moves a member right before `other`, so it draws just under it.
+	 */
+	public function moveBelow(member:T, other:T):Bool
+	{
+		if (member == other || members.indexOf(other) < 0 || !members.remove(member))
+			return false;
+		members.insert(members.indexOf(other), member);
+		return true;
+	}
+	
 	override public function draw():Void
 	{
+		if (autoSort != null)
+			applyAutoSort();
+		
 		final oldDefaultCameras = FlxCamera._defaultCameras;
 		if (_cameras != null)
 		{

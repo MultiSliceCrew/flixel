@@ -3,6 +3,7 @@ package flixel.animation;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.graphics.frames.FlxFrame;
+import flixel.math.FlxPoint;
 import flixel.util.FlxDestroyUtil;
 import flixel.util.FlxSignal;
 
@@ -94,6 +95,23 @@ class FlxAnimationController implements IFlxDestroyable
 	public final onLoop = new FlxTypedSignal<(animName:String) -> Void>();
 	
 	/**
+	 * Dispatches each time `play` starts an animation, with its name.
+	 */
+	public final onPlay = new FlxTypedSignal<(animName:String) -> Void>();
+	
+	/**
+	 * Whether offsets set with `setAnimOffset` are applied to the sprite's `offset` when their animation plays.
+	 */
+	public var useAnimOffsets:Bool = true;
+	
+	/**
+	 * Multiplies the offsets set with `setAnimOffset` by the sprite's scale, so they stay right when the sprite is resized.
+	 */
+	public var scaleAnimOffsets:Bool = false;
+	
+	var _animOffsets:Null<Map<String, FlxPoint>> = null;
+	
+	/**
 	 * How fast or slow time should pass for this animation controller
 	 */
 	public var timeScale:Float = 1.0;
@@ -177,6 +195,8 @@ class FlxAnimationController implements IFlxDestroyable
 		FlxDestroyUtil.destroy(onFrameChange);
 		FlxDestroyUtil.destroy(onFinish);
 		FlxDestroyUtil.destroy(onLoop);
+		FlxDestroyUtil.destroy(onPlay);
+		clearAnimOffsets();
 		
 		destroyAnimations();
 		_animations = null;
@@ -619,6 +639,160 @@ class FlxAnimationController implements IFlxDestroyable
 		{
 			_sprite.dirty = true;
 		}
+		
+		applyAnimOffset(animName);
+		onPlay.dispatch(animName);
+	}
+	
+	/**
+	 * Sets an offset that is put in the sprite's `offset` every time this animation plays,
+	 * for spritesheets whose poses are not aligned.
+	 */
+	public function setAnimOffset(animName:String, x:Float, y:Float):Void
+	{
+		if (_animOffsets == null)
+			_animOffsets = new Map();
+		final point = _animOffsets.get(animName);
+		if (point != null)
+			point.set(x, y);
+		else
+			_animOffsets.set(animName, FlxPoint.get(x, y));
+		if (_curAnim != null && _curAnim.name == animName)
+			applyAnimOffset(animName);
+	}
+	
+	/**
+	 * The offset set for an animation, or `null` when it has none. Do not keep or put the returned point.
+	 */
+	public function getAnimOffset(animName:String):Null<FlxPoint>
+	{
+		return _animOffsets != null ? _animOffsets.get(animName) : null;
+	}
+	
+	/**
+	 * Removes the offset of one animation, or of every animation when `animName` is left out.
+	 */
+	public function clearAnimOffsets(?animName:String):Void
+	{
+		if (_animOffsets == null)
+			return;
+		if (animName != null)
+		{
+			FlxDestroyUtil.put(_animOffsets.get(animName));
+			_animOffsets.remove(animName);
+			return;
+		}
+		for (point in _animOffsets)
+			point.put();
+		_animOffsets = null;
+	}
+	
+	function applyAnimOffset(animName:String):Void
+	{
+		if (!useAnimOffsets || _animOffsets == null || _sprite == null)
+			return;
+		final point = _animOffsets.get(animName);
+		if (point == null)
+			return;
+		if (scaleAnimOffsets)
+			_sprite.offset.set(point.x * _sprite.scale.x, point.y * _sprite.scale.y);
+		else
+			_sprite.offset.set(point.x, point.y);
+	}
+	
+	/**
+	 * How far the current animation is, from `0` to `1`. Setting it jumps to that point.
+	 */
+	public var animProgress(get, set):Float;
+	
+	function get_animProgress():Float
+	{
+		if (_curAnim == null || _curAnim.numFrames <= 1)
+			return _curAnim != null && _curAnim.finished ? 1 : 0;
+		return _curAnim.curFrame / (_curAnim.numFrames - 1);
+	}
+	
+	function set_animProgress(value:Float):Float
+	{
+		if (_curAnim == null || _curAnim.numFrames == 0)
+			return value;
+		final clamped = value < 0 ? 0 : (value > 1 ? 1 : value);
+		_curAnim.curFrame = Math.round(clamped * (_curAnim.numFrames - 1));
+		return value;
+	}
+	
+	/**
+	 * Seconds one play of an animation lasts at its frame rate and the controller's `timeScale`, or `0` if it does not exist.
+	 */
+	public function animDuration(animName:String):Float
+	{
+		final anim = _animations != null ? _animations.get(animName) : null;
+		if (anim == null || anim.frameRate <= 0)
+			return 0;
+		final scale = timeScale * anim.timeScale;
+		return scale <= 0 ? 0 : anim.numFrames / anim.frameRate / scale;
+	}
+	
+	/**
+	 * Plays an animation starting at a point between `0` (start) and `1` (end).
+	 */
+	public function playAtProgress(animName:String, progress:Float, force = true):Void
+	{
+		final anim = _animations != null ? _animations.get(animName) : null;
+		if (anim == null)
+		{
+			play(animName, force);
+			return;
+		}
+		final clamped = progress < 0 ? 0 : (progress > 1 ? 1 : progress);
+		play(animName, force, false, Math.round(clamped * Math.max(0, anim.numFrames - 1)));
+	}
+	
+	/**
+	 * Looks for animations that cannot show right: no frames, frame numbers past the end of the spritesheet,
+	 * empty frames, or frames whose image was destroyed.
+	 * @return One line per problem, empty when everything is fine.
+	 */
+	public function findProblems():Array<String>
+	{
+		final problems:Array<String> = [];
+		final frames = _sprite != null ? _sprite.frames : null;
+		if (frames == null)
+		{
+			problems.push('The sprite has no frames');
+			return problems;
+		}
+		if (frames.parent == null || frames.parent.isDestroyed)
+			problems.push('The spritesheet image was destroyed');
+		final total = frames.numFrames;
+		for (name => anim in _animations)
+		{
+			if (anim.frames == null || anim.frames.length == 0)
+			{
+				problems.push('"$name" has no frames');
+				continue;
+			}
+			for (index in anim.frames)
+			{
+				if (index < 0 || index >= total)
+				{
+					problems.push('"$name" uses frame $index but the spritesheet has $total');
+					break;
+				}
+				final frame = frames.frames[index];
+				if (frame == null)
+				{
+					problems.push('"$name" uses a missing frame $index');
+					break;
+				}
+				if (frame.frame == null || frame.frame.width <= 0 || frame.frame.height <= 0)
+				{
+					problems.push('"$name" uses an empty frame ${frame.name ?? Std.string(index)}');
+					break;
+				}
+			}
+		}
+		return problems;
 	}
 	
 	/**

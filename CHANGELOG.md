@@ -63,6 +63,13 @@
 ### Unreleased (MultiSliceCrew fork)
 
 #### New features:
+- `FlxAnimationController`: Added `setAnimOffset`, `getAnimOffset` and `clearAnimOffsets` with `useAnimOffsets` and `scaleAnimOffsets`, the `onPlay` signal, `animProgress`, `animDuration()`, `playAtProgress()` and `findProblems()` to list broken frames and indices
+- `FlxTypedGroup`: Added `autoSort` to keep the draw order sorted, `bringToFront`, `sendToBack`, `moveAbove` and `moveBelow`
+- `FlxDrawOrder`: Ready-made sorts `byY`, `byBottom` and `byX`, plus `by`, `byDescending` and `thenBy`
+- `FlxLayers`: Named draw layers with depths, `show`, `hide`, `moveTo` and `removeLayer`
+- `FlxScreenTransition`: `FADE`, `WIPE`, `IRIS`, `BLINDS` and `DIAMONDS` transitions above every camera, `switchState()` and `switchWhenReady()` to load while the screen is covered
+- `FlxInputMap`: Named actions bound to keys and controller buttons, rebinding, defaults, conflicts, `axis()` and saving to a `FlxSave`
+- `FlxComboDetector`: Detects action sequences such as cheat codes and dashes, with a built-in input buffer
 - `FlxEmitter`: Added `follow` with `followOffset`, `paused`, `maxPerFrame` to spread big explosions over frames, `timeScale`, `burst()` and `burstAt()` to launch from a point, `clearParticles()`, `activeCount` and the `onParticleEmit` signal
 - `FlxEmitterPresets`: Ready-made `sparks`, `smoke`, `confetti`, `dust`, `rain` and `sparkle` settings
 - `FlxAfterimage`: Fading copies of a sprite where it was a moment ago, for trails and dashes
