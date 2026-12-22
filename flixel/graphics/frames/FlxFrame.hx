@@ -396,6 +396,9 @@ class FlxFrame implements IFlxDestroyable
 		if (type == FlxFrameType.EMPTY)
 			return bmd;
 			
+		if (flipX || flipY)
+			return paintRotatedAndFlipped(bmd, point, FlxFrameAngle.ANGLE_0, false, false, mergeAlpha);
+			
 		if (angle == FlxFrameAngle.ANGLE_0)
 		{
 			offset.copyTo(_point);

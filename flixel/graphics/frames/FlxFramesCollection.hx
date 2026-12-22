@@ -143,15 +143,24 @@ class FlxFramesCollection implements IFlxDestroyable
 	 * An empty frame is doing almost nothing for all the time.
 	 *
 	 * @param   size   Dimensions of the frame to add.
+	 * @param   name   Name for this frame, so animations can find it. If it is taken, that frame is returned.
 	 * @return  Newly added empty frame.
 	 */
-	public function addEmptyFrame(size:FlxRect):FlxFrame
+	public function addEmptyFrame(size:FlxRect, ?name:String):FlxFrame
 	{
+		if (name != null && exists(name))
+			return getByName(name);
+			
 		var frame = new FlxFrame(parent);
 		frame.type = FlxFrameType.EMPTY;
 		frame.frame = FlxRect.get();
 		frame.sourceSize.set(size.width, size.height);
 		frames.push(frame);
+		if (name != null)
+		{
+			frame.name = name;
+			framesByName.set(name, frame);
+		}
 		return frame;
 	}
 	
@@ -375,7 +384,11 @@ class FlxFramesCollection implements IFlxDestroyable
 		if (name != null && exists(name) && !overwriteHash)
 			return getByName(name);
 			
-		frames.push(frameObj);
+		final replaced:Int = name != null && exists(name) ? frames.indexOf(getByName(name)) : -1;
+		if (replaced != -1)
+			frames[replaced] = frameObj;
+		else
+			frames.push(frameObj);
 		frameObj.cacheFrameMatrix();
 		
 		if (name != null)

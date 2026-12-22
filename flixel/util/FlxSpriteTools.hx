@@ -380,7 +380,8 @@ class FlxSpriteTools
 
 	/**
 	 * Loads an atlas into a sprite, finding the description file next to the image.
-	 * Supports Sparrow (`.xml`), TexturePacker (`.json`) and Sprite Sheet Packer (`.txt`) atlases.
+	 * Supports Sparrow and TexturePacker (`.xml`), TexturePacker and Aseprite (`.json`), Sprite Sheet Packer (`.txt`),
+	 * LibGDX and Spine (`.atlas`) and Cocos2d (`.plist`) atlases. The format is recognized by the contents.
 	 * When no description is found, the image is loaded as a single frame.
 	 *
 	 * @param image The path of the image, with or without the `.png` extension.
@@ -440,12 +441,14 @@ class FlxSpriteTools
 		final png:String = '$base.png';
 		if (!assetExists(png))
 			return null;
-		if (assetExists('$base.xml'))
-			return FlxAtlasFrames.fromSparrow(png, '$base.xml');
-		if (assetExists('$base.json'))
-			return FlxAtlasFrames.fromTexturePackerJson(png, '$base.json');
-		if (assetExists('$base.txt'))
-			return FlxAtlasFrames.fromSpriteSheetPacker(png, '$base.txt');
+		for (extension in ['xml', 'json', 'txt', 'atlas', 'plist'])
+		{
+			if (!assetExists('$base.$extension'))
+				continue;
+			final frames = FlxAtlasFrames.fromText(png, '$base.$extension');
+			if (frames != null)
+				return frames;
+		}
 		return null;
 	}
 
@@ -456,7 +459,7 @@ class FlxSpriteTools
 
 	static function withoutExtension(path:String):String
 	{
-		for (extension in ['.png', '.xml', '.json', '.txt'])
+		for (extension in ['.png', '.xml', '.json', '.txt', '.atlas', '.plist'])
 		{
 			if (path.endsWith(extension))
 				return path.substr(0, path.length - extension.length);

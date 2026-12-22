@@ -798,7 +798,7 @@ class AssetFrontEnd
 	 */
 	public inline function parseJson(jsonText:String)
 	{
-		return Json.parse(jsonText);
+		return Json.parse(flixel.graphics.frames.FlxAtlasParser.clean(jsonText));
 	}
 	
 	/**
@@ -806,7 +806,7 @@ class AssetFrontEnd
 	 */
 	public inline function parseXml(xmlText:String)
 	{
-		return Xml.parse(xmlText);
+		return Xml.parse(flixel.graphics.frames.FlxAtlasParser.clean(xmlText));
 	}
 	
 	inline function wrapFuture<T1, T2>(future:Future<T1>, converter:(T1) -> T2):Future<T2>
