@@ -63,6 +63,8 @@
 ### Unreleased (MultiSliceCrew fork)
 
 #### New features:
+- `FlxText`: `drawResolution` and `defaultDrawResolution` draw texts with more pixels than their size, so letters stay sharp when the game is shown bigger than its own resolution. Size, position and hitbox stay the same. Texts with a shader, and texts whose `pixels` are read, keep the normal resolution unless they set their own
+- `FlxFrame`: `paint` and `paintRotatedAndFlipped` work with graphics whose bitmap has another size than the graphic
 - `FlxAnimationController`: Added `setAnimOffset`, `getAnimOffset` and `clearAnimOffsets` with `useAnimOffsets` and `scaleAnimOffsets`, the `onPlay` signal, `animProgress`, `animDuration()`, `playAtProgress()` and `findProblems()` to list broken frames and indices
 - `FlxTypedGroup`: Added `autoSort` to keep the draw order sorted, `bringToFront`, `sendToBack`, `moveAbove` and `moveBelow`
 - `FlxDrawOrder`: Ready-made sorts `byY`, `byBottom` and `byX`, plus `by`, `byDescending` and `thenBy`

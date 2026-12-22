@@ -187,6 +187,26 @@ class FlxText extends FlxSprite
 	var _regen:Bool = true;
 	
 	/**
+	 * How many pixels new texts draw for each game pixel. On a screen bigger than the game size, `2` keeps letters
+	 * sharp instead of enlarging small ones. The size and position of texts stay the same. It is read every time a
+	 * text is drawn again, unless the text has its own `drawResolution`. Texts with a `shader` keep `1`, since many shaders
+	 * measure in pixels of the picture, and so do texts whose `pixels` were read.
+	 * @since 6.2.1-fork
+	 */
+	public static var defaultDrawResolution:Float = 1;
+	
+	/**
+	 * How many pixels this text draws for each game pixel. `0`, the default, uses `defaultDrawResolution`.
+	 * @since 6.2.1-fork
+	 */
+	public var drawResolution(default, set):Float = 0;
+	
+	/**
+	 * The resolution of the current graphic.
+	 */
+	var _drawnResolution:Float = 1;
+	
+	/**
 	 * Helper vars to draw border styles with transparency.
 	 */
 	var _borderPixels:BitmapData;
@@ -1077,7 +1097,9 @@ class FlxText extends FlxSprite
 			_borderPixels = null;
 		}
 		
-		if (graphic == null || oldWidth != newWidth || oldHeight != newHeight)
+		final newResolution:Float = findDrawResolution(newWidth, newHeight);
+		
+		if (graphic == null || oldWidth != newWidth || oldHeight != newHeight || _drawnResolution != newResolution)
 		{
 			if (oldGraphic != null)
 			{
@@ -1086,7 +1108,17 @@ class FlxText extends FlxSprite
 			
 			// Need to generate a new buffer to store the text graphic
 			final key:String = FlxG.bitmap.getUniqueKey(textKeyName());
-			makeGraphic(newWidth, newHeight, FlxColor.TRANSPARENT, false, key);
+			_drawnResolution = newResolution;
+			if (newResolution == 1)
+				makeGraphic(newWidth, newHeight, FlxColor.TRANSPARENT, false, key);
+			else
+			{
+				final pixels:BitmapData = new BitmapData(Math.ceil(newWidth * newResolution), Math.ceil(newHeight * newResolution), true,
+					FlxColor.TRANSPARENT);
+				pixels.sourceWidth = newWidth;
+				pixels.sourceHeight = newHeight;
+				frames = FlxG.bitmap.add(pixels, false, key).imageFrame;
+			}
 			width = Math.ceil(newWidthFloat);
 			height = Math.ceil(newHeightFloat);
 			
@@ -1104,12 +1136,12 @@ class FlxText extends FlxSprite
 		}
 		else
 		{
-			graphic.bitmap.fillRect(_flashRect, FlxColor.TRANSPARENT);
+			graphic.bitmap.fillRect(graphic.bitmap.rect, FlxColor.TRANSPARENT);
 		}
 		
 		if (_hasBorderAlpha && borderStyle != NONE)
 		{
-			_borderPixels = new BitmapData(frameWidth, frameHeight, true, FlxColor.TRANSPARENT);
+			_borderPixels = new BitmapData(graphic.bitmap.width, graphic.bitmap.height, true, FlxColor.TRANSPARENT);
 		}
 		
 		if (textField != null && textField.text != null && textField.text != "")
@@ -1162,12 +1194,69 @@ class FlxText extends FlxSprite
 		#elseif !web
 		// Fix to render desktop and mobile text in the same visual location as web
 		_matrix.translate(-1, -1); // left and up
-		graphic.draw(textField, _matrix);
+		drawScaledTextField(graphic);
 		_matrix.translate(1, 1); // return to center
 		return;
 		#end
 		
-		graphic.draw(textField, _matrix);
+		drawScaledTextField(graphic);
+	}
+	
+	function drawScaledTextField(target:BitmapData):Void
+	{
+		final scaleX:Float = graphic.textureScaleX;
+		final scaleY:Float = graphic.textureScaleY;
+		if (scaleX == 1 && scaleY == 1)
+		{
+			target.draw(textField, _matrix);
+			return;
+		}
+		
+		final x:Float = _matrix.tx;
+		final y:Float = _matrix.ty;
+		_matrix.scale(scaleX, scaleY);
+		target.draw(textField, _matrix);
+		_matrix.identity();
+		_matrix.translate(x, y);
+	}
+	
+	/**
+	 * The resolution to draw with, or `1` when a graphic that big would not fit in a texture.
+	 */
+	function findDrawResolution(width:Int, height:Int):Float
+	{
+		#if (flash || !FLX_OPENGL_AVAILABLE)
+		return 1;
+		#else
+		if (!FlxG.renderTile)
+			return 1;
+		if (drawResolution <= 0 && shader != null)
+			return 1;
+		final wanted:Float = drawResolution > 0 ? drawResolution : defaultDrawResolution;
+		if (!(wanted > 0) || wanted == 1)
+			return 1;
+		final max:Int = FlxG.bitmap.maxTextureSize;
+		if (max > 0 && (width * wanted > max || height * wanted > max))
+			return 1;
+		return wanted;
+		#end
+	}
+	
+	override function get_pixels():BitmapData
+	{
+		if (drawResolution <= 0 && _drawnResolution != 1)
+		{
+			drawResolution = 1;
+			regenGraphic();
+		}
+		return super.get_pixels();
+	}
+	
+	function set_drawResolution(value:Float):Float
+	{
+		if (value != drawResolution)
+			_regen = true;
+		return drawResolution = value;
 	}
 	
 	#if flash
@@ -1190,6 +1279,8 @@ class FlxText extends FlxSprite
 	
 	override public function draw():Void
 	{
+		if (_drawnResolution != 1 && drawResolution <= 0 && shader != null)
+			_regen = true;
 		regenGraphic();
 		super.draw();
 	}

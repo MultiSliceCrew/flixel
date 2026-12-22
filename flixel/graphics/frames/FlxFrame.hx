@@ -402,6 +402,14 @@ class FlxFrame implements IFlxDestroyable
 			if (point != null)
 				_point.offset(point.x, point.y);
 				
+			if (parent.downscaled)
+			{
+				_matrix.setTo(1 / parent.textureScaleX, 0, 0, 1 / parent.textureScaleY, _point.x - frame.x, _point.y - frame.y);
+				_rect.setTo(_point.x, _point.y, frame.width, frame.height);
+				bmd.draw(parent.bitmap, _matrix, null, null, _rect, true);
+				return bmd;
+			}
+			
 			bmd.copyPixels(parent.bitmap, frame.copyToFlash(_rect), _point, null, null, mergeAlpha);
 		}
 		else
@@ -410,7 +418,7 @@ class FlxFrame implements IFlxDestroyable
 			if (point != null)
 				_matrix.translate(point.x, point.y);
 				
-			bmd.draw(parent.bitmap, _matrix, null, null, getDrawFrameRect(_matrix, _rect));
+			drawParentTo(bmd);
 		}
 		
 		return bmd;
@@ -450,8 +458,24 @@ class FlxFrame implements IFlxDestroyable
 		if (point != null)
 			_matrix.translate(point.x, point.y);
 			
-		bmd.draw(parent.bitmap, _matrix, null, null, getDrawFrameRect(_matrix, _rect));
+		drawParentTo(bmd);
 		return bmd;
+	}
+	
+	function drawParentTo(bmd:BitmapData):Void
+	{
+		getDrawFrameRect(_matrix, _rect);
+		if (!parent.downscaled)
+		{
+			bmd.draw(parent.bitmap, _matrix, null, null, _rect);
+			return;
+		}
+		
+		// The bitmap has another size than the graphic, so its pixels are brought to graphic units first.
+		final scaleX:Float = 1 / parent.textureScaleX;
+		final scaleY:Float = 1 / parent.textureScaleY;
+		_matrix.setTo(_matrix.a * scaleX, _matrix.b * scaleX, _matrix.c * scaleY, _matrix.d * scaleY, _matrix.tx, _matrix.ty);
+		bmd.draw(parent.bitmap, _matrix, null, null, _rect, true);
 	}
 	
 	/**
