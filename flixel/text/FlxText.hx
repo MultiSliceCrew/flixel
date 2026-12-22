@@ -531,6 +531,16 @@ class FlxText extends FlxSprite
 		return this;
 	}
 	
+	public function setFormats(Formats:Array<FlxTextFormat>, Ranges:Array<Int>):FlxText
+	{
+		_formatRanges = [];
+		for (i in 0...Formats.length)
+			_formatRanges.push(new FlxTextFormatRange(Formats[i], Ranges[i * 2], Ranges[i * 2 + 1]));
+		_regen = true;
+
+		return this;
+	}
+
 	/**
 	 * Clears all the formats applied.
 	 */

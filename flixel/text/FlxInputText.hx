@@ -126,6 +126,10 @@ class FlxInputText extends FlxText implements IFlxInputText
 	 * when the user rolls the mouse wheel on the text field.
 	 */
 	public var mouseWheelEnabled:Bool = true;
+
+	public var dragToScroll:Bool = false;
+
+	public var dragThreshold:Float = 8;
 	
 	/**
 	 * Whether or not the user can create a new line in the text field
@@ -328,6 +332,16 @@ class FlxInputText extends FlxText implements IFlxInputText
 	var _mouseDown:Bool = false;
 	#end
 	
+	var _dragStartX:Float = 0;
+
+	var _dragStartY:Float = 0;
+
+	var _dragScrollH:Int = 0;
+
+	var _dragScrollV:Int = 0;
+
+	var _dragScrolling:Bool = false;
+
 	#if FLX_TOUCH
 	/**
 	 * Stores the FlxTouch that is pressing down on this text field, if there is one.
@@ -1547,16 +1561,26 @@ class FlxInputText extends FlxText implements IFlxInputText
 		#if FLX_MOUSE
 		if (_mouseDown)
 		{
-			updatePointerDrag(FlxG.mouse, elapsed);
-			
-			if (FlxG.mouse.justMoved)
+			if (dragToScroll)
 			{
-				updatePointerMove(FlxG.mouse);
+				updatePointerScroll(FlxG.mouse);
 			}
-			
+			else
+			{
+				updatePointerDrag(FlxG.mouse, elapsed);
+
+				if (FlxG.mouse.justMoved)
+				{
+					updatePointerMove(FlxG.mouse);
+				}
+			}
+
 			if (FlxG.mouse.released)
 			{
-				updatePointerRelease(FlxG.mouse);
+				if (dragToScroll)
+					endPointerScroll(FlxG.mouse);
+				else
+					updatePointerRelease(FlxG.mouse);
 				_mouseDown = false;
 			}
 		}
@@ -1571,7 +1595,10 @@ class FlxInputText extends FlxText implements IFlxInputText
 			if (FlxG.mouse.justPressed && selectable)
 			{
 				_mouseDown = true;
-				updatePointerPress(FlxG.mouse);
+				if (dragToScroll)
+					beginPointerScroll(FlxG.mouse);
+				else
+					updatePointerPress(FlxG.mouse);
 			}
 			if (FlxG.mouse.wheel != 0 && mouseWheelEnabled)
 			{
@@ -1601,18 +1628,28 @@ class FlxInputText extends FlxText implements IFlxInputText
 		#if FLX_TOUCH
 		if (_currentTouch != null)
 		{
-			updatePointerDrag(_currentTouch, elapsed);
-			
-			if (_lastTouchX != _currentTouch.x || _lastTouchY != _currentTouch.y)
+			if (dragToScroll)
 			{
-				updatePointerMove(_currentTouch);
-				_lastTouchX = _currentTouch.x;
-				_lastTouchY = _currentTouch.y;
+				updatePointerScroll(_currentTouch);
 			}
-			
+			else
+			{
+				updatePointerDrag(_currentTouch, elapsed);
+
+				if (_lastTouchX != _currentTouch.x || _lastTouchY != _currentTouch.y)
+				{
+					updatePointerMove(_currentTouch);
+					_lastTouchX = _currentTouch.x;
+					_lastTouchY = _currentTouch.y;
+				}
+			}
+
 			if (_currentTouch.released)
 			{
-				updatePointerRelease(_currentTouch);
+				if (dragToScroll)
+					endPointerScroll(_currentTouch);
+				else
+					updatePointerRelease(_currentTouch);
 				_currentTouch = null;
 				_lastTouchY = _lastTouchX = null;
 			}
@@ -1629,7 +1666,10 @@ class FlxInputText extends FlxText implements IFlxInputText
 					_currentTouch = touch;
 					_lastTouchX = touch.x;
 					_lastTouchY = touch.y;
-					updatePointerPress(touch);
+					if (dragToScroll)
+						beginPointerScroll(touch);
+					else
+						updatePointerPress(touch);
 				}
 				break;
 			}
@@ -1687,6 +1727,54 @@ class FlxInputText extends FlxText implements IFlxInputText
 		relativePos.put();
 	}
 	
+	function beginPointerScroll(pointer:FlxPointer):Void
+	{
+		var relativePos = getRelativePosition(pointer);
+		_dragStartX = relativePos.x;
+		_dragStartY = relativePos.y;
+		_dragScrollH = scrollH;
+		_dragScrollV = scrollV;
+		_dragScrolling = false;
+		relativePos.put();
+	}
+
+	function updatePointerScroll(pointer:FlxPointer):Void
+	{
+		var relativePos = getRelativePosition(pointer);
+		var movedX = relativePos.x - _dragStartX;
+		var movedY = relativePos.y - _dragStartY;
+		relativePos.put();
+
+		if (!_dragScrolling && Math.max(Math.abs(movedX), Math.abs(movedY)) < dragThreshold)
+			return;
+
+		_dragScrolling = true;
+		var cacheScrollH = scrollH;
+		var cacheScrollV = scrollV;
+		var lineHeight = Math.max(1, textField.textHeight / Math.max(1, textField.numLines));
+
+		scrollH = Std.int(FlxMath.bound(_dragScrollH - movedX, 0, maxScrollH));
+		scrollV = Std.int(FlxMath.bound(_dragScrollV - Math.round(movedY / lineHeight), 1, maxScrollV));
+
+		if (scrollH != cacheScrollH || scrollV != cacheScrollV)
+		{
+			onScrollChange.dispatch(scrollH, scrollV);
+		}
+	}
+
+	function endPointerScroll(pointer:FlxPointer):Void
+	{
+		if (_dragScrolling)
+		{
+			_dragScrolling = false;
+			_pointerCamera = null;
+			return;
+		}
+
+		updatePointerPress(pointer);
+		updatePointerRelease(pointer);
+	}
+
 	/**
 	 * Updates the text field's dragging while a pointer has pressed down on it.
 	 */

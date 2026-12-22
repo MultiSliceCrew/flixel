@@ -63,6 +63,8 @@
 ### Unreleased (MultiSliceCrew fork)
 
 #### New features:
+- `FlxInputText`: `dragToScroll` scrolls the text when it is dragged instead of selecting it, for touch screens, with `dragThreshold` for how far the finger moves first
+- `FlxText`: Added `setFormats`, which applies many formats to ranges of the text at once and draws it a single time
 - `FlxMeshSprite`: Added. A sprite on a grid whose points can be moved: `wave`, `bend`, `setCorners` with perspective, `push` and `wobble` with springs (`stiffness`, `damping`), `setPoint` for single points and `deform` for your own shapes. Works with trimmed and rotated frames, animations, `clipRect`, scale, angle and colors
 - `FlxSpriteBatch`: Added. Thousands of light sprites from one atlas in a single draw, each with its own frame, position, scale, angle, color, alpha, speed, life and animation (`addClip`, `play`). What is off the screen is skipped, and `sortByY` puts the lower ones in front
 - `FlxAtlasFrames`: Added `fromCocos2d` for `.plist` atlases, `fromLibGdxPages` and `fromTexturePackerPages` for atlases with several images, and `fromText`, which finds out the format of a description on its own
