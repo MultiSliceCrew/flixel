@@ -180,6 +180,9 @@ class FlxDrawTrianglesItem extends FlxDrawBaseItem<FlxDrawTrianglesItem>
 		}
 		else
 		{
+			if (graphics != null)
+				graphics.drawnAsMesh = true;
+				
 			var uvtDataLength:Int = uvtData.length;
 			for (i in 0...uvtDataLength)
 			{

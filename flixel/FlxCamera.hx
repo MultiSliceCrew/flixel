@@ -688,6 +688,8 @@ class FlxCamera extends FlxBasic
 			
 		itemToReturn.graphics = graphic;
 		itemToReturn.antialiasing = smooth;
+		itemToReturn.screenScaleX = totalScaleX * totalScaleX;
+		itemToReturn.screenScaleY = totalScaleY * totalScaleY;
 		itemToReturn.colored = colored;
 		itemToReturn.hasColorOffsets = hasColorOffsets;
 		itemToReturn.blend = blend;

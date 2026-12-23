@@ -56,6 +56,10 @@ class FlxDrawQuadsItem extends FlxDrawBaseItem<FlxDrawQuadsItem>
 	
 	override public function addQuad(frame:FlxFrame, matrix:FlxMatrix, ?transform:ColorTransform):Void
 	{
+		if (FlxGraphic.trackDrawnScale && graphics != null)
+			graphics.noteDrawn((matrix.a * matrix.a + matrix.b * matrix.b) * screenScaleX, (matrix.c * matrix.c + matrix.d * matrix.d) * screenScaleY,
+				antialiasing);
+				
 		var rect = frame.frame;
 		var scaleX:Float = graphics != null ? graphics.textureScaleX : 1;
 		var scaleY:Float = graphics != null ? graphics.textureScaleY : 1;

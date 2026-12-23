@@ -287,6 +287,18 @@ class FlxGraphic implements IFlxDestroyable
 
 	public var downscaled(get, never):Bool;
 
+	public static var trackDrawnScale:Bool = false;
+
+	public var drawnScale(get, never):Float;
+
+	public var drawnPixelated(default, null):Bool = false;
+
+	public var drawnAsMesh:Bool = false;
+
+	public var drawnCount(default, null):Int = 0;
+
+	var drawnScaleSquared:Float = 0;
+
 	public var width(default, null):Int = 0;
 	
 	/**
@@ -637,6 +649,43 @@ class FlxGraphic implements IFlxDestroyable
 	function get_downscaled():Bool
 	{
 		return textureScaleX != 1 || textureScaleY != 1;
+	}
+	
+	inline function get_drawnScale():Float
+	{
+		return Math.sqrt(drawnScaleSquared);
+	}
+	
+	public function resetDrawnScale():Void
+	{
+		drawnScaleSquared = 0;
+		drawnCount = 0;
+	}
+	
+	public function replaceResolution(source:BitmapData):Bool
+	{
+		if (_destroyed || bitmap == null || source == null)
+			return false;
+			
+		final sourceWidth = source.sourceWidth > 0 ? source.sourceWidth : source.width;
+		final sourceHeight = source.sourceHeight > 0 ? source.sourceHeight : source.height;
+		if (sourceWidth != width || sourceHeight != height || !bitmap.takePicture(source))
+			return false;
+			
+		bitmap = bitmap;
+		return true;
+	}
+	
+	@:noCompletion
+	public inline function noteDrawn(scaleX:Float, scaleY:Float, smooth:Bool):Void
+	{
+		if (scaleX > drawnScaleSquared)
+			drawnScaleSquared = scaleX;
+		if (scaleY > drawnScaleSquared)
+			drawnScaleSquared = scaleY;
+		if (!smooth)
+			drawnPixelated = true;
+		drawnCount++;
 	}
 	
 	static function fitBitmap(source:BitmapData, max:Int):Null<BitmapData>

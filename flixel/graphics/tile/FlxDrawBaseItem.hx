@@ -42,6 +42,10 @@ class FlxDrawBaseItem<T>
 	
 	public var type:FlxDrawItemType;
 	
+	public var screenScaleX:Float = 1;
+	
+	public var screenScaleY:Float = 1;
+	
 	public var shader:FlxShader;
 	
 	public var numVertices(get, never):Int;
