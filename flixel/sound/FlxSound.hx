@@ -77,6 +77,8 @@ class FlxSound extends FlxBasic
 	 */
 	public var time(get, set):Float;
 	
+	public var smoothTime(get, never):Float;
+	
 	/**
 	 * The length of the sound in milliseconds.
 	 * @since 4.2.0
@@ -492,6 +494,28 @@ class FlxSound extends FlxBasic
 		return this;
 	}
 	
+	public function syncTo(Leader:FlxSound, Offset:Float = 0, Start:Bool = false):FlxSound
+	{
+		if (!exists || _source == null || Leader == null || Leader == this || Leader._source == null)
+			return this;
+			
+		if (Leader._queuedTime != null || Leader.time + Offset < 0)
+		{
+			time = Leader.time + Offset;
+			return this;
+		}
+		
+		_queuedTime = null;
+		if (Start)
+		{
+			_paused = false;
+			active = true;
+		}
+		_source.syncTo(Leader._source, Offset, Start);
+		
+		return this;
+	}
+	
 	/**
 	 * Call this function to pause this sound.
 	 */
@@ -754,6 +778,11 @@ class FlxSound extends FlxBasic
 	inline function get_time():Float
 	{
 		return _queuedTime != null ? _queuedTime : (_source != null ? _source.currentTime : 0);
+	}
+	
+	inline function get_smoothTime():Float
+	{
+		return _queuedTime != null ? _queuedTime : (_source != null ? _source.smoothTime : 0);
 	}
 	
 	function set_time(time:Float):Float
