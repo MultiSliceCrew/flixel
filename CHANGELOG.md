@@ -63,6 +63,11 @@
 ### Unreleased (MultiSliceCrew fork)
 
 #### New features:
+- `FlxPanel`: Added. A box with round corners, border and shadow that keeps its shape at any size: `paint`, `resize`, `setRadius`, `setBorder`, `setShadow`, and `fillAmount` to use it as a bar. Boxes with the same corners share one small picture and one draw call
+- `FlxFocusGroup`: Added. Moves the focus of a menu to the item that is in the direction pressed, wherever the items are, with `link` for special cases, `filter`, `wrap`, `step`, and the `onFocus` and `onEdge` signals
+- `FlxScrollBar`: Added. A scroll bar for a `FlxDragScroll` that can be dragged, jumps to where it is pressed and fades when it is not used
+- `FlxDragScroll`: Added `canDrag`, to leave places like a scroll bar out of the area that drags
+- `FlxTween`: Added `glide`, which tweens to new values and replaces only what was moving the same fields, and `stopFields`, which stops some fields of a tween while the others go on
 - `FlxInputText`: `dragToScroll` scrolls the text when it is dragged instead of selecting it, for touch screens, with `dragThreshold` for how far the finger moves first
 - `FlxText`: Added `setFormats`, which applies many formats to ranges of the text at once and draws it a single time
 - `FlxMeshSprite`: Added. A sprite on a grid whose points can be moved: `wave`, `bend`, `setCorners` with perspective, `push` and `wobble` with springs (`stiffness`, `damping`), `setPoint` for single points and `deform` for your own shapes. Works with trimmed and rotated frames, animations, `clipRect`, scale, angle and colors

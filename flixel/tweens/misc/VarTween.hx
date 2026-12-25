@@ -51,12 +51,12 @@ class VarTween extends FlxTween
 		else
 		{
 			// Wait until the delay is done to set the starting values of tweens
-			if (Math.isNaN(_propertyInfos[0].startValue))
+			if (_propertyInfos.length > 0 && Math.isNaN(_propertyInfos[0].startValue))
 				setStartValues();
 				
 			super.update(elapsed);
 			
-			if (active)
+			if (active && _propertyInfos != null)
 				for (info in _propertyInfos)
 					Reflect.setProperty(info.object, info.field, info.startValue + info.range * scale);
 		}
@@ -107,6 +107,30 @@ class VarTween extends FlxTween
 		}
 	}
 	
+	/**
+	 * Stop moving only some of the fields. The others go on, and the tween is cancelled when none is left.
+	 *
+	 * @return Whether this tween was moving any of them.
+	 */
+	public function stopFields(object:Dynamic, fields:Array<String>):Bool
+	{
+		if (_propertyInfos == null)
+			return false;
+		var found:Bool = false;
+		var i:Int = _propertyInfos.length;
+		while (i-- > 0)
+		{
+			final info = _propertyInfos[i];
+			if (info.object != object || !fields.contains(info.field))
+				continue;
+			_propertyInfos.splice(i, 1);
+			found = true;
+		}
+		if (found && _propertyInfos.length == 0)
+			cancel();
+		return found;
+	}
+
 	override public function destroy():Void
 	{
 		super.destroy();

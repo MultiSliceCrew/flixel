@@ -520,6 +520,28 @@ class FlxTween implements IFlxDestroyable
 		globalManager.cancelTweensOf(Object, FieldPaths);
 	}
 
+	/**
+	 * Stops only these fields of an object. A tween that also moves other fields goes on with them,
+	 * unlike `cancelTweensOf`, which cancels the whole tween.
+	 *
+	 * @param object The object with tweens, or the child for fields like `scale.x`.
+	 * @param fieldPaths The fields to stop. Allows dot paths to check child properties.
+	 */
+	public static function stopFields(object:Dynamic, fieldPaths:Array<String>):Void
+	{
+		globalManager.stopFields(object, fieldPaths);
+	}
+
+	/**
+	 * Tweens to new values from wherever the object is now, replacing only what was moving the same fields.
+	 * Made for things that change their mind often, like the chosen item of a menu.
+	 */
+	public static function glide(object:Dynamic, values:Dynamic, duration:Float = 0.2, ?options:TweenOptions):VarTween
+	{
+		globalManager.stopFields(object, Reflect.fields(values));
+		return globalManager.tween(object, values, duration, options);
+	}
+
 	public static function tweensOf(object:Dynamic, ?fieldPaths:Array<String>):Array<FlxTween>
 	{
 		return globalManager.tweensOf(object, fieldPaths);
@@ -1721,6 +1743,37 @@ class FlxTweenManager extends FlxBasic
 		forEachTweensOf(Object, FieldPaths, function(tween) tween.cancel());
 	}
 	
+	public function stopFields(object:Dynamic, fieldPaths:Array<String>):Void
+	{
+		if (object == null || fieldPaths == null)
+			return;
+		for (fieldPath in fieldPaths)
+		{
+			var target:Dynamic = object;
+			final path:Array<String> = fieldPath.split(".");
+			final field:String = path.pop();
+			for (component in path)
+			{
+				target = Reflect.getProperty(target, component);
+				if (!Reflect.isObject(target))
+					break;
+			}
+			if (!Reflect.isObject(target))
+				continue;
+			var i:Int = _tweens.length;
+			while (i-- > 0)
+			{
+				final tween:FlxTween = _tweens[i];
+				if (tween == null || !tween.isTweenOf(target, field))
+					continue;
+				if (tween is VarTween)
+					(cast tween : VarTween).stopFields(target, [field]);
+				else
+					tween.cancel();
+			}
+		}
+	}
+
 	public function tweensOf(object:Dynamic, ?fieldPaths:Array<String>):Array<FlxTween>
 	{
 		final result:Array<FlxTween> = [];

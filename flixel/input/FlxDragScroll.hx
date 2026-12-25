@@ -90,6 +90,11 @@ class FlxDragScroll extends FlxBasic
 	public var isMoving(get, never):Bool;
 
 	/**
+	 * Decides if a press inside the area may drag, to leave places like a scroll bar out.
+	 */
+	public var canDrag:Null<FlxPointerState->Bool> = null;
+
+	/**
 	 * Called with `scrollX` and `scrollY` whenever they change.
 	 */
 	public final onScroll:FlxTypedSignal<Float->Float->Void> = new FlxTypedSignal<Float->Float->Void>();
@@ -191,7 +196,7 @@ class FlxDragScroll extends FlxBasic
 		if (pointer == null)
 		{
 			for (state in FlxPointers.list)
-				if (state.justPressed && (area == null || area.containsXY(state.x, state.y)))
+				if (state.justPressed && (area == null || area.containsXY(state.x, state.y)) && (canDrag == null || canDrag(state)))
 				{
 					pointer = state;
 					lastX = state.x;
