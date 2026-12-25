@@ -34,7 +34,7 @@ class FlxGraphicsShader extends GraphicsShader
 		uniform float renderScale;
 		vec4 flixel_sampleBitmap(sampler2D bitmap, vec2 coord)
 		{
-			vec4 color = texture2D(bitmap, coord);
+			vec4 color = openfl_sample(bitmap, coord);
 
 			if (premultiplyAlpha)
 				color.rgb *= color.a;

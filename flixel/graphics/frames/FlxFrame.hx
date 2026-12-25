@@ -66,30 +66,72 @@ class FlxFrame implements IFlxDestroyable
 	
 	static function sortHelper(frames:Array<FlxFrame>, prefixLength:Int, suffixLength:Int, warn = true):Void
 	{
-		if (warn)
+		// Reads each number once, instead of twice for every comparison
+		final order:Array<Int> = [];
+		var sorted = true;
+		for (i in 0...frames.length)
 		{
-			for (frame in frames)
-				checkValidName(frame.name, prefixLength, suffixLength);
+			final name = frames[i].name;
+			final num = numberIn(name, prefixLength, name.length - suffixLength);
+			if (warn && (num == null || num < 0))
+				warnInvalidName(name, num, prefixLength, suffixLength);
+				
+			order.push(num == null ? 0 : FlxMath.absInt(num));
+			if (i > 0 && order[i] < order[i - 1])
+				sorted = false;
 		}
 		
-		ArraySort.sort(frames, sortByName.bind(_, _, prefixLength, suffixLength));
+		// Exporters write the frames of an animation in order
+		if (sorted)
+			return;
+			
+		final places = [for (i in 0...frames.length) i];
+		ArraySort.sort(places, (a, b) -> order[a] - order[b]);
+		final unsorted = frames.copy();
+		for (i in 0...places.length)
+			frames[i] = unsorted[places[i]];
 	}
 	
-	static inline function checkValidName(name:String, prefixLength:Int, suffixLength:Int)
+	static function warnInvalidName(name:String, num:Null<Int>, prefixLength:Int, suffixLength:Int)
 	{
 		final nameSub = name.substring(prefixLength, name.length - suffixLength);
-		final num:Null<Int> = Std.parseInt(nameSub);
 		if (num == null)
 			FlxG.log.warn('Could not parse frame number of "$nameSub" in frame named "$name"');
-		else if (num < 0)
+		else
 			FlxG.log.warn('Found negative frame number "$nameSub" in frame named "$name"');
+	}
+	
+	/**
+	 * The number written between two positions of a name, the same as `Std.parseInt(name.substring(start, end))`
+	 * without creating a string for the usual names.
+	 *
+	 * @return  The number, or `null` if there isn't one
+	 */
+	public static function numberIn(name:String, start:Int, end:Int):Null<Int>
+	{
+		if (start >= 0 && end > start && end <= name.length && end - start <= 9)
+		{
+			var result = 0;
+			var index = start;
+			while (index < end)
+			{
+				final digit = StringTools.fastCodeAt(name, index) - "0".code;
+				if (digit < 0 || digit > 9)
+					break;
+				result = result * 10 + digit;
+				index++;
+			}
+			if (index == end)
+				return result;
+		}
+		return Std.parseInt(name.substring(start, end));
 	}
 	
 	public static function sortByName(frame1:FlxFrame, frame2:FlxFrame, prefixLength:Int, suffixLength:Int):Int
 	{
 		inline function getNameOrder(name:String):Int
 		{
-			final num:Null<Int> = Std.parseInt(name.substring(prefixLength, name.length - suffixLength));
+			final num = numberIn(name, prefixLength, name.length - suffixLength);
 			return if (num == null) 0 else FlxMath.absInt(num);
 		}
 		
@@ -138,6 +180,10 @@ class FlxFrame implements IFlxDestroyable
 	 * The type of this frame.
 	 */
 	public var type:FlxFrameType;
+	
+	/** Where the frame was put in its collection, which may be out of date **/
+	@:allow(flixel.graphics.frames.FlxFramesCollection)
+	var _place:Int = -1;
 	
 	/** Internal cache used to draw this frame **/
 	var tileMatrix:MatrixVector;

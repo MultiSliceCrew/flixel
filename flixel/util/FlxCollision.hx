@@ -367,4 +367,21 @@ class FlxCollision
 	{
 		return calcRectEntry(rect, end, start, result);
 	}
+	
+	/**
+	 * Whether a point of the world is over a pixel of the sprite that can be seen.
+	 *
+	 * @param   worldX          The X coordinate of the point
+	 * @param   worldY          The Y coordinate of the point
+	 * @param   target          The sprite to check
+	 * @param   alphaTolerance  The alpha from which a pixel counts, from 0 to 255
+	 */
+	@:deprecated("pixelPerfectPointCheck is deprecated, use target.pixelsOverlapPoint")
+	public static function pixelPerfectPointCheck(worldX:Int, worldY:Int, target:FlxSprite, alphaTolerance:Int = 1):Bool
+	{
+		if (FlxG.renderTile)
+			target.drawFrame();
+			
+		return target.pixelsOverlapPoint(FlxPoint.weak(worldX, worldY), alphaTolerance);
+	}
 }

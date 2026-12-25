@@ -144,7 +144,11 @@ class FlxAtlasFrames extends FlxFramesCollection
 	 */
 	public static function fromSparrow(source:FlxGraphicAsset, xml:FlxXmlAsset):FlxAtlasFrames
 	{
-		return parse(SPARROW, source, xml, (frames) -> FlxAtlasParser.sparrow(frames, xml.getXml()));
+		return parse(SPARROW, source, xml, function(frames)
+		{
+			if (!((xml : Dynamic) is String) || !FlxSparrowReader.read(frames, readText(cast xml)))
+				FlxAtlasParser.sparrow(frames, xml.getXml());
+		});
 	}
 	
 	/**

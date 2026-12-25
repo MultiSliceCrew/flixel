@@ -20,6 +20,8 @@ class FlxSwipe implements IFlxDestroyable
 	public var endPosition(default, null):FlxPoint;
 	
 	public var distance(get, never):Float;
+	@:deprecated("FlxSwipe.angle is deprecated, use degrees")
+	public var angle(get, never):Float;
 	public var degrees(get, never):Float;
 	public var radians(get, never):Float;
 	public var duration(get, never):Float;
@@ -72,5 +74,10 @@ class FlxSwipe implements IFlxDestroyable
 	inline function get_duration():Float
 	{
 		return (_endTimeInTicks - _startTimeInTicks) / 1000;
+	}
+	
+	function get_angle():Float
+	{
+		return startPosition.degreesTo(endPosition);
 	}
 }

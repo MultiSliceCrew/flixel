@@ -349,6 +349,39 @@ class FlxAngle
 	}
 	#end
 	
+	/**
+	 * The angle of a facing direction, in radians unless `asDegrees` is true.
+	 */
+	@:deprecated("FlxAngle.angleFromFacing is deprecated, use flags.degrees")
+	public static function angleFromFacing(facing:FlxDirectionFlags, asDegrees:Bool = false):Float
+	{
+		return asDegrees ? facing.degrees : asRadians(facing.degrees);
+	}
+	
+	/**
+	 * Converts a radius and an angle in degrees to a position.
+	 */
+	@:deprecated("FlxAngle.getCartesianCoords is deprecated, use FlxPoint.setPolarDegrees")
+	public static function getCartesianCoords(radius:Float, angle:Float, ?point:FlxPoint):FlxPoint
+	{
+		if (point == null)
+			point = FlxPoint.get();
+			
+		return point.set(radius * Math.cos(angle * TO_RAD), radius * Math.sin(angle * TO_RAD));
+	}
+	
+	/**
+	 * Converts a position to a radius, in `x`, and an angle in degrees, in `y`.
+	 */
+	@:deprecated("FlxAngle.getPolarCoords is deprecated, use FlxPoint")
+	public static function getPolarCoords(x:Float, y:Float, ?point:FlxPoint):FlxPoint
+	{
+		if (point == null)
+			point = FlxPoint.get();
+			
+		return point.set(Math.sqrt((x * x) + (y * y)), degreesFromOrigin(x, y));
+	}
+	
 	static inline function get_TO_DEG():Float
 	{
 		return 180 / Math.PI;

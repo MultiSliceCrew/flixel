@@ -51,6 +51,12 @@ class FlxCamera extends FlxBasic
 	public static var defaultZoom:Float = 1.0;
 	
 	/**
+	 * The cameras that objects without cameras of their own are drawn to.
+	 */
+	@:deprecated("`FlxCamera.defaultCameras` is deprecated, use `FlxG.cameras.setDefaultDrawTarget` instead")
+	public static var defaultCameras(get, set):Array<FlxCamera>;
+	
+	/**
 	 * Used behind-the-scenes during the draw phase so that members use the same default
 	 * cameras as their parent.
 	 *
@@ -2836,9 +2842,32 @@ class FlxCamera extends FlxBasic
 		viewMarginY = 0.5 * height * (scaleY - initialZoom) / scaleY;
 	}
 	
-	static inline function get_defaultCameras():Array<FlxCamera>
+	static function get_defaultCameras():Array<FlxCamera>
 	{
 		return _defaultCameras;
+	}
+	
+	static function set_defaultCameras(value:Array<FlxCamera>):Array<FlxCamera>
+	{
+		return _defaultCameras = value;
+	}
+	
+	/**
+	 * Sets the filters of this camera.
+	 */
+	@:deprecated("setFilters() is deprecated, use the filters array instead")
+	public function setFilters(filters:Null<Array<BitmapFilter>>):Void
+	{
+		this.filters = filters;
+	}
+	
+	/**
+	 * The size and position of this camera's margins.
+	 */
+	@:deprecated("getViewRect is deprecated, use getViewMarginRect")
+	public function getViewRect(?rect:FlxRect):FlxRect
+	{
+		return getViewMarginRect(rect);
 	}
 	
 	inline function get_viewMarginLeft():Float

@@ -314,6 +314,30 @@ class FlxRandom
 	}
 	
 	/**
+	 * Swaps random pairs of entries of an array.
+	 *
+	 * @param   objects       The array to change
+	 * @param   howManyTimes  How many pairs to swap
+	 * @return  The same array
+	 */
+	@:deprecated("shuffleArray is deprecated, use shuffle, which is faster and mixes better")
+	public function shuffleArray<T>(objects:Array<T>, howManyTimes:Int):Array<T>
+	{
+		if (objects.length > 1)
+		{
+			for (i in 0...(howManyTimes > 0 ? howManyTimes : 0))
+			{
+				final first = int(0, objects.length - 1);
+				final second = int(0, objects.length - 1);
+				final object = objects[first];
+				objects[first] = objects[second];
+				objects[second] = object;
+			}
+		}
+		return objects;
+	}
+	
+	/**
 	 * Returns a random color.
 	 *
 	 * @param   Min        An optional FlxColor representing the lower bounds for the generated color.

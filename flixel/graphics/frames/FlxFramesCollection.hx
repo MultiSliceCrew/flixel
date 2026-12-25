@@ -124,8 +124,15 @@ class FlxFramesCollection implements IFlxDestroyable
 	 * @param   frame   Frame to find.
 	 * @return  Index of the specified frame.
 	 */
-	public inline function getFrameIndex(frame:FlxFrame):Int
+	public function getFrameIndex(frame:FlxFrame):Int
 	{
+		if (frame == null)
+			return -1;
+			
+		// Frames remember where they were put, so big atlases are not searched for each frame of an animation
+		final place = frame._place;
+		if (place >= 0 && place < frames.length && frames[place] == frame)
+			return place;
 		return frames.indexOf(frame);
 	}
 	
@@ -243,7 +250,7 @@ class FlxFramesCollection implements IFlxDestroyable
 		var warn = warnIfEmpty;
 		for (name => frame in framesByName)
 		{
-			if (name.indexOf(prefix) == 0)
+			if (StringTools.startsWith(name, prefix))
 			{
 				warn = false;
 				func(frame);
@@ -381,14 +388,21 @@ class FlxFramesCollection implements IFlxDestroyable
 	public function pushFrame(frameObj:FlxFrame, overwriteHash = false):FlxFrame
 	{
 		final name:String = frameObj.name;
-		if (name != null && exists(name) && !overwriteHash)
-			return getByName(name);
+		final existing:Null<FlxFrame> = name != null ? getByName(name) : null;
+		if (existing != null && !overwriteHash)
+			return existing;
 			
-		final replaced:Int = name != null && exists(name) ? frames.indexOf(getByName(name)) : -1;
+		final replaced:Int = existing != null ? getFrameIndex(existing) : -1;
 		if (replaced != -1)
+		{
 			frames[replaced] = frameObj;
+			frameObj._place = replaced;
+		}
 		else
+		{
+			frameObj._place = frames.length;
 			frames.push(frameObj);
+		}
 		frameObj.cacheFrameMatrix();
 		
 		if (name != null)

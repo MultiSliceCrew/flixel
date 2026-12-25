@@ -345,6 +345,18 @@ class BitmapFrontEnd
 	}
 	
 	/**
+	 * Did something only on versions of the engine that no longer exist. Kept for the scripts that call it.
+	 */
+	@:deprecated("dumpCache does nothing, use removeUnused or clearCache")
+	public function dumpCache():Void {}
+	
+	/**
+	 * Did something only on versions of the engine that no longer exist. Kept for the scripts that call it.
+	 */
+	@:deprecated("undumpCache does nothing")
+	public function undumpCache():Void {}
+	
+	/**
 	 * Clears image cache (and destroys those images).
 	 * Graphics object will be removed and destroyed only if it shouldn't persist in the cache and its useCount is 0.
 	 */

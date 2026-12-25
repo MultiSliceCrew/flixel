@@ -518,9 +518,9 @@ class FlxAnimationController implements IFlxDestroyable
 		{
 			final frame = frames[i];
 			final name = frame.name;
-			if (name.startsWith(prefix) && name.endsWith(postfix))
+			if (name != null && name.startsWith(prefix) && name.endsWith(postfix))
 			{
-				final frameIndex:Null<Int> = Std.parseInt(name.substring(prefix.length, name.length - postfix.length));
+				final frameIndex:Null<Int> = FlxFrame.numberIn(name, prefix.length, name.length - postfix.length);
 				if (frameIndex == index)
 					return i;
 			}
@@ -1074,11 +1074,32 @@ class FlxAnimationController implements IFlxDestroyable
 	
 	function byIndicesHelper(addTo:Array<Int>, prefix:String, indices:Array<Int>, suffix:String):Void
 	{
-		for (index in indices)
+		if (indices.length == 1)
 		{
-			final indexToAdd = findSpriteFrame(prefix, index, suffix);
+			final indexToAdd = findSpriteFrame(prefix, indices[0], suffix);
 			if (indexToAdd != -1)
 				addTo.push(indexToAdd);
+			return;
+		}
+		
+		// Goes through the atlas once instead of once for each index
+		final frames = _sprite.frames.frames;
+		final places = new Map<Int, Int>();
+		for (i in 0...frames.length)
+		{
+			final name = frames[i].name;
+			if (name == null || !name.startsWith(prefix) || !name.endsWith(suffix))
+				continue;
+			final number = FlxFrame.numberIn(name, prefix.length, name.length - suffix.length);
+			if (number != null && !places.exists(number))
+				places.set(number, i);
+		}
+		
+		for (index in indices)
+		{
+			final place = places.get(index);
+			if (place != null)
+				addTo.push(place);
 		}
 	}
 	
@@ -1382,6 +1403,6 @@ class FlxAnimationController implements IFlxDestroyable
 	 */
 	public inline function getFrameIndex(frame:FlxFrame):Int
 	{
-		return _sprite.frames.frames.indexOf(frame);
+		return _sprite.frames.getFrameIndex(frame);
 	}
 }

@@ -16,6 +16,12 @@ class Log extends Window
 	var _lines:Array<String>;
 
 	/**
+	 * Whether lines were added while the window could not be seen. Laying out the text takes
+	 * milliseconds, so it waits until someone looks at it.
+	 */
+	var _outdated:Bool = false;
+
+	/**
 	 * Creates a log window object
 	 */
 	public function new()
@@ -79,35 +85,34 @@ class Log extends Window
 			}
 		}
 
-		// Actually add it to the textfield
-		if (_lines.length <= 0)
-		{
-			_text.text = "";
-		}
-
 		_lines.push(text);
-
 		if (_lines.length > MAX_LOG_LINES)
-		{
 			_lines.shift();
-			var newText:String = "";
-			for (i in 0..._lines.length)
-			{
-				newText += _lines[i] + LINE_BREAK;
-			}
-			_text.htmlText = newText;
-		}
-		else
-		{
-			_text.htmlText += (text + LINE_BREAK);
-		}
 
-		_text.scrollV = Std.int(_text.maxScrollV);
+		_outdated = true;
+		refresh();
 		return true;
+	}
+
+	override function update():Void
+	{
+		super.update();
+		refresh();
+	}
+
+	function refresh():Void
+	{
+		if (!_outdated || !visible || parent == null || !parent.visible)
+			return;
+
+		_outdated = false;
+		_text.htmlText = _lines.length > 0 ? _lines.join(LINE_BREAK) + LINE_BREAK : "";
+		_text.scrollV = Std.int(_text.maxScrollV);
 	}
 
 	public function clear():Void
 	{
+		_outdated = false;
 		_text.text = "";
 		_lines.splice(0, _lines.length);
 		#if !js

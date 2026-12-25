@@ -32,6 +32,12 @@ class FlxAnimation extends FlxBaseAnimation
 	public var frameDuration:Float = 0;
 	
 	/**
+	 * Seconds between frames (inverse of the frame rate).
+	 */
+	@:deprecated("FlxAnimation.delay is deprecated, use `frameDuration`")
+	public var delay(get, set):Float;
+	
+	/**
 	 * Whether the current animation has finished.
 	 */
 	public var finished(default, null):Bool = true;
@@ -287,5 +293,15 @@ class FlxAnimation extends FlxBaseAnimation
 	inline function get_numFrames():Int
 	{
 		return frames.length;
+	}
+	
+	function get_delay():Float
+	{
+		return frameDuration;
+	}
+	
+	function set_delay(value:Float):Float
+	{
+		return frameDuration = value;
 	}
 }
