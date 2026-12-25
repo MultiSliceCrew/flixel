@@ -19,6 +19,12 @@ class FlxInput<T> implements IFlxInput
 	public static var keepQuickPresses:Bool = true;
 	
 	/**
+	 * Whether `keepQuickPresses` works on this input. Turn it off for inputs that are read when each event arrives
+	 * instead of once per frame, because the release has to be seen right away and nothing may be calling `update`.
+	 */
+	public var holdsQuickPresses:Bool = true;
+	
+	/**
 	 * Whether a release is waiting for the next update because the press has not been seen yet.
 	 */
 	public var releasePending(default, null):Bool = false;
@@ -37,7 +43,7 @@ class FlxInput<T> implements IFlxInput
 	
 	public function release():Void
 	{
-		if (keepQuickPresses && current == JUST_PRESSED && last != JUST_PRESSED)
+		if (keepQuickPresses && holdsQuickPresses && current == JUST_PRESSED && last != JUST_PRESSED)
 		{
 			releasePending = true;
 			return;
