@@ -117,7 +117,7 @@ class FlxInputDevices
 	static function update():Void
 	{
 		#if FLX_GAMEPAD
-		for (gamepad in FlxG.gamepads.getActiveGamepads())
+		for (gamepad in @:privateAccess FlxG.gamepads._gamepads)
 		{
 			if (gamepad == null)
 				continue;
@@ -152,9 +152,11 @@ class FlxInputDevices
 	}
 
 	#if FLX_GAMEPAD
+	static final STICKS:Array<FlxGamepadInputID> = [FlxGamepadInputID.LEFT_ANALOG_STICK, FlxGamepadInputID.RIGHT_ANALOG_STICK];
+
 	static function stickMoved(gamepad:FlxGamepad):Bool
 	{
-		for (stick in [FlxGamepadInputID.LEFT_ANALOG_STICK, FlxGamepadInputID.RIGHT_ANALOG_STICK])
+		for (stick in STICKS)
 		{
 			if (Math.abs(gamepad.getXAxis(stick)) >= stickThreshold || Math.abs(gamepad.getYAxis(stick)) >= stickThreshold)
 				return true;

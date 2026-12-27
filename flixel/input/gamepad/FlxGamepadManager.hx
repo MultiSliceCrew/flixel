@@ -75,11 +75,6 @@ class FlxGamepadManager implements IFlxInputManager
 	 */
 	var _gamepads:Array<FlxGamepad> = [];
 	
-	/**
-	 * Stores all gamepads - no null entries, but index does *not* match event.device
-	 */
-	var _activeGamepads:Array<FlxGamepad> = [];
-	
 	#if FLX_GAMEINPUT_API
 	/**
 	 * GameInput needs to be statically created, otherwise GameInput.numDevices will be zero during construction.
@@ -90,10 +85,28 @@ class FlxGamepadManager implements IFlxInputManager
 	/**
 	 * Returns a FlxGamepad with the specified ID or null if none was found.
 	 * For example, if there are 4 gamepads connected, they will have the IDs 0-3.
+	 * A gamepad keeps its ID for as long as it stays connected, no matter which other gamepads come and go.
 	 */
-	public inline function getByID(GamepadID:Int):FlxGamepad
+	public function getByID(GamepadID:Int):FlxGamepad
 	{
-		return _activeGamepads[GamepadID];
+		return GamepadID >= 0 && _gamepads != null && GamepadID < _gamepads.length ? _gamepads[GamepadID] : null;
+	}
+
+	/**
+	 * Every connected gamepad, whether or not a button is being pressed right now.
+	 * `getActiveGamepads()` only returns the ones being used at this moment.
+	 */
+	public function getConnectedGamepads(?gamepadArray:Array<FlxGamepad>):Array<FlxGamepad>
+	{
+		if (gamepadArray == null)
+			gamepadArray = [];
+
+		if (_gamepads != null)
+			for (gamepad in _gamepads)
+				if (gamepad != null)
+					gamepadArray.push(gamepad);
+
+		return gamepadArray;
 	}
 	
 	function removeByID(GamepadID:Int):Void
@@ -105,22 +118,17 @@ class FlxGamepadManager implements IFlxInputManager
 			if (gamepad.slot >= 0 && slotOwners[gamepad.slot] == gamepad)
 				slotOwners[gamepad.slot] = null;
 			_gamepads[GamepadID] = null;
-			
-			var i = _activeGamepads.indexOf(gamepad);
-			if (i != -1)
-			{
-				_activeGamepads[i] = null;
-				deviceDisconnected.dispatch(gamepad);
-			}
+
+			var left = getConnectedGamepads();
+			if (lastActive == gamepad)
+				lastActive = left.length > 0 ? left[left.length - 1] : null;
+			if (firstActive == gamepad)
+				firstActive = left.length > 0 ? left[0] : null;
+
+			deviceDisconnected.dispatch(gamepad);
 			
 			FlxDestroyUtil.destroy(gamepad);
 		}
-		
-		if (lastActive == gamepad)
-			lastActive = null;
-			
-		if (firstActive == gamepad)
-			firstActive = null;
 	}
 	
 	function createByID(GamepadID:Int, ?Model:FlxGamepadModel):FlxGamepad
@@ -130,21 +138,6 @@ class FlxGamepadManager implements IFlxInputManager
 		{
 			gamepad = new FlxGamepad(GamepadID, this, Model);
 			_gamepads[GamepadID] = gamepad;
-			
-			// fill the first "empty spot" in the array
-			var nullFound:Bool = false;
-			for (i in 0..._activeGamepads.length)
-			{
-				if (_activeGamepads[i] == null)
-				{
-					_activeGamepads[i] = gamepad;
-					nullFound = true;
-					break;
-				}
-			}
-			
-			if (!nullFound)
-				_activeGamepads.push(gamepad);
 		}
 		
 		lastActive = gamepad;
@@ -230,7 +223,7 @@ class FlxGamepadManager implements IFlxInputManager
 	 */
 	public function playRumbleAll(pattern:FlxGamepadRumble.FlxRumblePattern, strength:Float = 1, priority:Int = 0):Void
 	{
-		for (gamepad in _activeGamepads)
+		for (gamepad in _gamepads)
 			if (gamepad != null && gamepad.connected)
 				gamepad.playRumble(pattern, strength, priority);
 	}
@@ -240,7 +233,7 @@ class FlxGamepadManager implements IFlxInputManager
 	 */
 	public function firstJustPressedGamepad():Null<FlxGamepad>
 	{
-		for (gamepad in _activeGamepads)
+		for (gamepad in _gamepads)
 			if (gamepad != null && gamepad.anyButton(JUST_PRESSED))
 				return gamepad;
 		return null;
@@ -486,16 +479,24 @@ class FlxGamepadManager implements IFlxInputManager
 		removeGamepad(Event.device);
 	}
 	
+	/**
+	 * The ID of the gamepad that uses `Device`, or the first free one.
+	 * The position in `GameInput` can not be used for this: it moves when another gamepad leaves.
+	 */
 	function findGamepadIndex(Device:GameInputDevice):Int
 	{
 		if (Device == null)
 			return -1;
-			
-		for (i in 0...GameInput.numDevices)
-			if (GameInput.getDeviceAt(i) == Device)
+
+		for (i in 0..._gamepads.length)
+			if (_gamepads[i] != null && _gamepads[i]._device == Device)
 				return i;
-				
-		return -1;
+
+		for (i in 0..._gamepads.length)
+			if (_gamepads[i] == null)
+				return i;
+
+		return _gamepads.length;
 	}
 	
 	function addGamepad(Device:GameInputDevice):Void
@@ -505,12 +506,12 @@ class FlxGamepadManager implements IFlxInputManager
 			
 		Device.enabled = true;
 		var id:Int = findGamepadIndex(Device);
-		
-		if (id < 0)
+		if (_gamepads[id] != null)
 			return;
-			
+
 		var gamepad:FlxGamepad = createByID(id, getModelFromDeviceName(Device.name));
 		gamepad._device = Device;
+		gamepad.watchQuickPresses(gamepad.limeGamepad());
 		if (gamepad.slot < 0)
 			giveSlot(gamepad);
 		
@@ -736,8 +737,13 @@ class FlxGamepadManager implements IFlxInputManager
 	function update():Void
 	{
 		for (gamepad in _gamepads)
-			if (gamepad != null)
-				gamepad.update();
+		{
+			if (gamepad == null)
+				continue;
+			gamepad.update();
+			if (gamepad != lastActive && gamepad.anyButton(JUST_PRESSED))
+				lastActive = gamepad;
+		}
 	}
 	
 	inline function onFocus():Void {}

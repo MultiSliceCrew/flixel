@@ -336,6 +336,8 @@ class FlxActionInputAnalog extends FlxActionInput
 		axis = Axis;
 		xMoved = new FlxInput<Int>(0);
 		yMoved = new FlxInput<Int>(1);
+		xMoved.holdsQuickPresses = false;
+		yMoved.holdsQuickPresses = false;
 	}
 	
 	override public function check(Action:FlxAction):Bool

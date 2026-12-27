@@ -152,6 +152,10 @@ class FlxGamepad implements IFlxDestroyable
 	public var slot(default, null):Int = -1;
 
 	var holdTimes:Map<Int, Float> = new Map();
+	var quickPresses:Array<Int> = [];
+	#if (FLX_GAMEINPUT_API && lime)
+	var watched:Null<lime.ui.Gamepad> = null;
+	#end
 	var menuHold:Float = 0;
 	var menuHeld:Int = 0;
 	
@@ -242,13 +246,19 @@ class FlxGamepad implements IFlxDestroyable
 			
 			if (value < deadZone)
 			{
+				if (!button.pressed && quickPresses.remove(i))
+					button.press();
 				button.release();
 			}
 			else if (value > deadZone)
 			{
-				button.press();
+				if (button.pressed && quickPresses.remove(i))
+					button.release();
+				else
+					button.press();
 			}
 		}
+		quickPresses.resize(0);
 		#elseif FLX_JOYSTICK_API
 		for (i in 0...axis.length)
 		{
@@ -283,6 +293,43 @@ class FlxGamepad implements IFlxDestroyable
 		updateHoldTimes(FlxG.elapsed);
 		rumbler.update(FlxG.elapsed);
 	}
+
+	/**
+	 * The value of a button is read once per frame, so one that went down and up between two frames would never be seen.
+	 * This listens to the gamepad and remembers those presses for the next `update()`.
+	 */
+	function watchQuickPresses(gamepad:Null<lime.ui.Gamepad>):Void
+	{
+		#if (FLX_GAMEINPUT_API && lime)
+		if (watched != null)
+			watched.onButtonDown.remove(onRawButtonDown);
+		watched = gamepad;
+		if (watched != null)
+			watched.onButtonDown.add(onRawButtonDown);
+		#end
+	}
+
+	#if (FLX_GAMEINPUT_API && lime)
+	static inline var RAW_AXES:Int = 6;
+	static inline var RAW_BUTTONS:Int = 15;
+
+	function onRawButtonDown(button:lime.ui.GamepadButton):Void
+	{
+		if (!FlxInput.keepQuickPresses || _device == null)
+			return;
+		var index:Int = button;
+		var rawID:Int = RAW_AXES + index;
+		if (index >= RAW_BUTTONS)
+		{
+			rawID = -1;
+			for (i in (RAW_AXES + RAW_BUTTONS)..._device.numControls)
+				if (_device.getControlAt(i).id == "BUTTON_" + index)
+					rawID = i;
+		}
+		if (rawID >= 0 && quickPresses.indexOf(rawID) == -1)
+			quickPresses.push(rawID);
+	}
+	#end
 
 	function updateHoldTimes(elapsed:Float):Void
 	{
@@ -452,6 +499,7 @@ class FlxGamepad implements IFlxDestroyable
 	
 	public function reset():Void
 	{
+		quickPresses.resize(0);
 		for (button in buttons)
 		{
 			if (button != null)
@@ -482,9 +530,16 @@ class FlxGamepad implements IFlxDestroyable
 		}
 		connected = false;
 		
-		buttons = null;
-		axis = null;
+		buttons = [];
+		axis = [];
+		holdTimes = new Map();
+		quickPresses = [];
+		watchQuickPresses(null);
 		manager = null;
+		
+		#if FLX_GAMEINPUT_API
+		_device = null;
+		#end
 		
 		#if FLX_JOYSTICK_API
 		hat = FlxDestroyUtil.put(hat);
@@ -521,8 +576,8 @@ class FlxGamepad implements IFlxDestroyable
 	 */
 	public inline function checkStatusRaw(RawID:Int, Status:FlxInputState):Bool
 	{
-		var button = buttons[RawID];
-		return button != null && button.hasState(Status);
+		var button = RawID >= 0 && RawID < buttons.length ? buttons[RawID] : null;
+		return button != null ? button.hasState(Status) : Status == RELEASED;
 	}
 	
 	/**
@@ -872,7 +927,7 @@ class FlxGamepad implements IFlxDestroyable
 		
 		for (i in 0...numAxis)
 		{
-			if (axis[0] != 0)
+			if (Math.abs(axis[i]) > deadZone)
 			{
 				return true;
 			}

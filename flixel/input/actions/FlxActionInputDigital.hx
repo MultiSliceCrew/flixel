@@ -40,6 +40,7 @@ class FlxActionInputDigitalMouseWheel extends FlxActionInputDigital
 	{
 		super(FlxInputDevice.MOUSE_WHEEL, 0, Trigger);
 		input = new FlxInput<Int>(0);
+		input.holdsQuickPresses = false;
 		sign = Positive ? 1 : -1;
 	}
 	
@@ -78,8 +79,6 @@ class FlxActionInputDigitalMouseWheel extends FlxActionInputDigital
  */
 class FlxActionInputDigitalGamepad extends FlxActionInputDigital
 {
-	var input:FlxInput<Int>;
-	
 	/**
 	 * Gamepad action input for digital (button-like) events
 	 * @param	InputID "universal" gamepad input ID (A, X, DPAD_LEFT, etc)
@@ -89,7 +88,6 @@ class FlxActionInputDigitalGamepad extends FlxActionInputDigital
 	public function new(InputID:FlxGamepadInputID, Trigger:FlxInputState, GamepadID:Int = FlxInputDeviceID.FIRST_ACTIVE)
 	{
 		super(FlxInputDevice.GAMEPAD, InputID, Trigger, GamepadID);
-		input = new FlxInput<Int>(InputID);
 	}
 	
 	public function toString():String
@@ -98,80 +96,32 @@ class FlxActionInputDigitalGamepad extends FlxActionInputDigital
 			+ "}";
 	}
 	
-	override public function update():Void
-	{
-		super.update();
-		#if !FLX_NO_GAMEPAD
-		if (deviceID == FlxInputDeviceID.ALL)
-		{
-			if (FlxG.gamepads.anyPressed(inputID) || FlxG.gamepads.anyJustPressed(inputID))
-			{
-				input.press();
-			}
-			else
-			{
-				input.release();
-			}
-		}
-		else
-		{
-			var gamepad:FlxGamepad = null;
-			
-			if (deviceID == FlxInputDeviceID.FIRST_ACTIVE)
-			{
-				gamepad = FlxG.gamepads.getFirstActiveGamepad();
-			}
-			else if (deviceID >= 0)
-			{
-				gamepad = FlxG.gamepads.getByID(deviceID);
-			}
-			
-			if (gamepad != null)
-			{
-				if (inputID == ANY && trigger == RELEASED)
-				{
-					if (gamepad.released.ANY)
-					{
-						input.release();
-					}
-					else
-					{
-						input.press();
-					}
-				}
-				else
-				{
-					if (gamepad.checkStatus(inputID, PRESSED) || gamepad.checkStatus(inputID, JUST_PRESSED))
-					{
-						input.press();
-					}
-					else
-					{
-						input.release();
-					}
-				}
-			}
-			else
-			{
-				if (deviceID == FlxInputDeviceID.FIRST_ACTIVE)
-				{
-					input.release();
-				}
-			}
-		}
-		#end
-	}
-	
+	/**
+	 * Reads the button straight from the gamepad, so the answer is right even when this action was not checked for a while,
+	 * such as while a sub-state was open.
+	 */
 	override public function check(Action:FlxAction):Bool
 	{
-		return switch (trigger)
+		#if FLX_GAMEPAD
+		if (deviceID == FlxInputDeviceID.ALL || deviceID == FlxInputDeviceID.FIRST_ACTIVE)
 		{
-			case PRESSED: return input.pressed || input.justPressed;
-			case RELEASED: return input.released || input.justReleased;
-			case JUST_PRESSED: return input.justPressed;
-			case JUST_RELEASED: return input.justReleased;
-			default: false;
+			var gamepad:FlxGamepad = deviceID == FlxInputDeviceID.ALL ? null : FlxG.gamepads.getFirstActiveGamepad();
+			if (gamepad != null)
+				return gamepad.checkStatus(inputID, trigger);
+			return switch (trigger)
+			{
+				case PRESSED: FlxG.gamepads.anyPressed(inputID);
+				case JUST_PRESSED: FlxG.gamepads.anyJustPressed(inputID);
+				case RELEASED: !FlxG.gamepads.anyPressed(inputID);
+				case JUST_RELEASED: FlxG.gamepads.anyJustReleased(inputID) && !FlxG.gamepads.anyPressed(inputID);
+			}
 		}
+
+		var gamepad:FlxGamepad = deviceID >= 0 ? FlxG.gamepads.getByID(deviceID) : null;
+		return gamepad != null ? gamepad.checkStatus(inputID, trigger) : trigger == RELEASED;
+		#else
+		return false;
+		#end
 	}
 }
 
@@ -271,6 +221,7 @@ class FlxActionInputDigitalSteam extends FlxActionInputDigital
 		super(FlxInputDevice.STEAM_CONTROLLER, ActionHandle, Trigger, DeviceHandle);
 		#if FLX_STEAMWRAP
 		steamInput = new FlxInput<Int>(ActionHandle);
+		steamInput.holdsQuickPresses = false;
 		#else
 		FlxG.log.warn("steamwrap library not installed; steam inputs will be ignored.");
 		#end
