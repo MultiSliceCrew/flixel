@@ -606,6 +606,11 @@ class FlxCamera extends FlxBasic
 	var _helperPoint:Point = new Point();
 	
 	/**
+	 * Whether every draw item of this camera has one image only and draws it whole, for code that reads the items back.
+	 */
+	public var plainBatches:Bool = false;
+	
+	/**
 	 * Currently used draw stack item
 	 */
 	var _currentDrawItem:FlxDrawBaseItem<Dynamic>;
@@ -664,14 +669,11 @@ class FlxCamera extends FlxBasic
 		
 		if (_currentDrawItem != null
 			&& _currentDrawItem.type == FlxDrawItemType.TILES
-			&& _headTiles.graphics == graphic
-			&& _headTiles.colored == colored
-			&& _headTiles.hasColorOffsets == hasColorOffsets
 			&& _headTiles.blend == blend
 			&& _headTiles.blendTarget == blendTarget
-			&& _headTiles.antialiasing == smooth
 			&& _headTiles.shader == shader
-			&& isBatchableBlend(blend, blendTarget))
+			&& isBatchableBlend(blend, blendTarget)
+			&& _headTiles.accepts(graphic, colored, hasColorOffsets, smooth))
 		{
 			return _headTiles;
 		}
@@ -701,6 +703,7 @@ class FlxCamera extends FlxBasic
 		itemToReturn.blend = blend;
 		itemToReturn.blendTarget = blendTarget;
 		itemToReturn.shader = shader;
+		itemToReturn.plain = plainBatches;
 		
 		itemToReturn.nextTyped = _headTiles;
 		_headTiles = itemToReturn;

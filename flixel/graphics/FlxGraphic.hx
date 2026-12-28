@@ -669,9 +669,16 @@ class FlxGraphic implements IFlxDestroyable
 			
 		final sourceWidth = source.sourceWidth > 0 ? source.sourceWidth : source.width;
 		final sourceHeight = source.sourceHeight > 0 ? source.sourceHeight : source.height;
+		#if FLX_OPENGL_AVAILABLE
+		final area = bitmap.opaqueArea;
+		#end
 		if (sourceWidth != width || sourceHeight != height || !bitmap.takePicture(source))
 			return false;
 			
+		#if FLX_OPENGL_AVAILABLE
+		if (bitmap.opaqueArea == null)
+			bitmap.opaqueArea = area;
+		#end
 		bitmap = bitmap;
 		return true;
 	}

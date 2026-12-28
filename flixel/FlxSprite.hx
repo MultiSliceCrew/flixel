@@ -2221,7 +2221,14 @@ class FlxSprite extends FlxObject
 		_frame = frame.copyTo(_frame);
 		if (clipRect != null)
 			_frame.clip(clipRect);
-			
+		if (_lastClipRect != null)
+		{
+			if (clipRect != null)
+				_lastClipRect.copyFrom(clipRect);
+			else
+				_lastClipRect.set(Math.NaN);
+		}
+		
 		return frame;
 	}
 	

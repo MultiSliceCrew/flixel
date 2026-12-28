@@ -63,6 +63,9 @@
 ### Unreleased (MultiSliceCrew fork)
 
 #### New features:
+- `FlxDrawQuadsItem`: sprites with different images share a draw call, up to 8 images each (`mergeTextures`). A test scene with 160 sprites of 24 images went from 156 draw calls to 36 and one with 1200 small sprites from 1202 to 152, with exactly the same picture. Sprites with a shader or a special blend stay alone, and so does everything on a GPU that can't read 16 images at once or a renderer that uses the processor (`textureLimit`)
+- `FlxDrawQuadsItem`: the parts of a whole image that have nothing to show are not drawn (`skipTransparent`), so big foregrounds and lights cost far less to blend. It uses `BitmapData.opaqueArea`, which `openfl.utils.Assets` fills
+- `FlxCamera`: Added `plainBatches`, for code that reads the draw items back and needs each one to have a single image drawn whole
 - `FlxPanel`: Added. A box with round corners, border and shadow that keeps its shape at any size: `paint`, `resize`, `setRadius`, `setBorder`, `setShadow`, and `fillAmount` to use it as a bar. Boxes with the same corners share one small picture and one draw call
 - `FlxFocusGroup`: Added. Moves the focus of a menu to the item that is in the direction pressed, wherever the items are, with `link` for special cases, `filter`, `wrap`, `step`, and the `onFocus` and `onEdge` signals
 - `FlxScrollBar`: Added. A scroll bar for a `FlxDragScroll` that can be dragged, jumps to where it is pressed and fades when it is not used
