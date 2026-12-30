@@ -279,6 +279,9 @@ class FlxSafety
 	 */
 	public static function sanitizeObject(object:FlxObject):Void
 	{
+		if (isFinite(object.x + object.y + object.angle + object.angularVelocity + sumOf(object.velocity) + sumOf(object.acceleration) + sumOf(object.scrollFactor)))
+			return;
+
 		if (!Math.isFinite(object.x))
 		{
 			object.x = Math.isFinite(object.last.x) ? object.last.x : 0;
@@ -313,6 +316,9 @@ class FlxSafety
 	public static function sanitizeSprite(sprite:FlxSprite):Void
 	{
 		sanitizeObject(sprite);
+		if (isFinite(sprite.alpha + sumOf(sprite.scale) + sumOf(sprite.offset) + sumOf(sprite.origin)))
+			return;
+
 		if (sprite.scale != null)
 			fixPoint(sprite, sprite.scale, 'scale', 1);
 		if (sprite.offset != null)
@@ -405,6 +411,16 @@ class FlxSafety
 		invalidValues++;
 		record('value', '${describe(target)}.$field was not a finite number');
 		dispatch(() -> onInvalidValue.dispatch(target, field));
+	}
+
+	static inline function isFinite(sum:Float):Bool
+	{
+		return sum - sum == 0;
+	}
+
+	static inline function sumOf(point:Null<FlxPoint>):Float
+	{
+		return point == null ? 0 : point.x + point.y;
 	}
 
 	static function fixPoint(target:Dynamic, point:FlxPoint, field:String, fallback:Float):Void

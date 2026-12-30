@@ -47,6 +47,83 @@ class FlxAtlasParser
 		return UNKNOWN;
 	}
 	
+	/**
+	 * Reads the description of an atlas without loading its picture.
+	 * 
+	 * @param   text    The contents of the XML, JSON, TXT, ATLAS or PLIST file.
+	 * @param   width   Width of the picture, to find frames that are outside of it.
+	 * @param   height  Height of the picture, to find frames that are outside of it.
+	 */
+	public static function inspect(text:Null<String>, width:Int = 0, height:Int = 0):FlxAtlasInfo
+	{
+		text = clean(text);
+		final info:FlxAtlasInfo = {format: detect(text), names: [], outside: [], repeated: []};
+		final seen:Map<String, Bool> = [];
+		function found(name:Null<String>, right:Float, bottom:Float):Void
+		{
+			if (name == null)
+				return;
+			if (seen.exists(name))
+			{
+				if (!info.repeated.contains(name))
+					info.repeated.push(name);
+				return;
+			}
+			seen.set(name, true);
+			info.names.push(name);
+			if (width > 0 && height > 0 && (right > width || bottom > height))
+				info.outside.push(name);
+		}
+		
+		switch (info.format)
+		{
+			case SPARROW:
+				for (node in Xml.parse(text).firstElement().elements())
+					if (node.nodeName == "SubTexture")
+						found(node.get("name"), number(node, "x", 0) + number(node, node.exists("width") ? "width" : "w", 0),
+							number(node, "y", 0) + number(node, node.exists("height") ? "height" : "h", 0));
+			case TEXTURE_PACKER_XML:
+				for (node in Xml.parse(text).firstElement().elements())
+					found(node.get("n"), number(node, "x", 0) + number(node, "w", 0), number(node, "y", 0) + number(node, "h", 0));
+			case TEXTURE_PACKER_JSON | ASEPRITE:
+				final data:Dynamic = haxe.Json.parse(text);
+				final list:Dynamic = data.frames ?? (data.textures == null ? null : data.textures[0].frames);
+				if (list == null)
+					return info;
+				final keys:Array<String> = (list is Array) ? null : orderedKeys(list, text);
+				final entries:Array<Dynamic> = keys == null ? list : [for (key in keys) Reflect.field(list, key)];
+				for (i in 0...entries.length)
+				{
+					final entry:Dynamic = entries[i];
+					if (entry == null || entry.frame == null)
+						continue;
+					final sideways:Bool = entry.rotated == true;
+					found(keys == null ? entry.filename ?? Std.string(i) : keys[i], float(entry.frame.x, 0) + float(sideways ? entry.frame.h : entry.frame.w, 0),
+						float(entry.frame.y, 0) + float(sideways ? entry.frame.w : entry.frame.h, 0));
+				}
+			case SPRITE_SHEET_PACKER:
+				for (line in lines(text))
+				{
+					final split = line.lastIndexOf("=");
+					final values = split == -1 ? [] : numbers(line.substr(split + 1));
+					if (values.length >= 4)
+						found(line.substr(0, split).trim(), values[0] + values[2], values[1] + values[3]);
+				}
+			case LIBGDX:
+				for (page in readLibGdx(text))
+					for (region in page.regions)
+						found(region.name, 0, 0);
+			case COCOS2D:
+				final data:Map<String, Dynamic> = plistValue(Xml.parse(text).firstElement().firstElement());
+				final order:Null<Array<String>> = data.get("frames\norder");
+				if (order != null)
+					for (name in order)
+						found(name, 0, 0);
+			default:
+		}
+		return info;
+	}
+	
 	public static function sparrow(frames:FlxAtlasFrames, xml:Xml):Void
 	{
 		final root = xml.nodeType == Document ? xml.firstElement() : xml;
@@ -604,4 +681,12 @@ private typedef LibGdxRegion =
 {
 	var name:String;
 	var fields:Map<String, String>;
+}
+
+typedef FlxAtlasInfo =
+{
+	var format:FlxAtlasTextFormat;
+	var names:Array<String>;
+	var outside:Array<String>;
+	var repeated:Array<String>;
 }
