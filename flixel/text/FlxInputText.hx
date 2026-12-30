@@ -192,6 +192,10 @@ class FlxInputText extends FlxText implements IFlxInputText
 	 */
 	public var selectable:Bool = true;
 	
+	public var typingFilter:Null<TypingAction->Bool> = null;
+	
+	public var keepsFocus:Null<FlxPointer->Bool> = null;
+	
 	/**
 	 * The color that the text inside the selection will change into, if
 	 * `useSelectedTextFormat` is enabled.
@@ -602,6 +606,9 @@ class FlxInputText extends FlxText implements IFlxInputText
 	
 	public function dispatchTypingAction(action:TypingAction):Void
 	{
+		if (typingFilter != null && typingFilter(action))
+			return;
+			
 		switch (action)
 		{
 			case ADD_TEXT(newText):
@@ -1265,6 +1272,7 @@ class FlxInputText extends FlxText implements IFlxInputText
 					Clipboard.setText(text.substring(_caretIndex, _selectionIndex));
 					
 					replaceSelectedText("");
+					onTextChange.dispatch(text, DELETE_ACTION);
 				}
 			case PASTE:
 				if (editable && Clipboard.hasText())
@@ -1610,7 +1618,7 @@ class FlxInputText extends FlxText implements IFlxInputText
 				}
 			}
 		}
-		else if (FlxG.mouse.justPressed && !_justGainedFocus)
+		else if (FlxG.mouse.justPressed && !_justGainedFocus && (keepsFocus == null || !keepsFocus(FlxG.mouse)))
 		{
 			endFocus();
 		}
@@ -1673,7 +1681,7 @@ class FlxInputText extends FlxText implements IFlxInputText
 				}
 				break;
 			}
-			else if (touch.justPressed)
+			else if (touch.justPressed && (keepsFocus == null || !keepsFocus(touch)))
 			{
 				pressedElsewhere = true;
 				_lastPressTime = 0;

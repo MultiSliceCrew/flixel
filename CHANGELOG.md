@@ -71,6 +71,7 @@
 - `FlxScrollBar`: Added. A scroll bar for a `FlxDragScroll` that can be dragged, jumps to where it is pressed and fades when it is not used
 - `FlxDragScroll`: Added `canDrag`, to leave places like a scroll bar out of the area that drags
 - `FlxTween`: Added `glide`, which tweens to new values and replaces only what was moving the same fields, and `stopFields`, which stops some fields of a tween while the others go on
+- `FlxInputText`: Added `typingFilter`, which can take a key before the text gets it, for suggestions and brackets that close on their own, and `keepsFocus`, to press a button outside the text without losing the keyboard
 - `FlxInputText`: `dragToScroll` scrolls the text when it is dragged instead of selecting it, for touch screens, with `dragThreshold` for how far the finger moves first
 - `FlxText`: Added `setFormats`, which applies many formats to ranges of the text at once and draws it a single time
 - `FlxMeshSprite`: Added. A sprite on a grid whose points can be moved: `wave`, `bend`, `setCorners` with perspective, `push` and `wobble` with springs (`stiffness`, `damping`), `setPoint` for single points and `deform` for your own shapes. Works with trimmed and rotated frames, animations, `clipRect`, scale, angle and colors
@@ -145,6 +146,7 @@
 - Merged the latest FunkinCrew/flixel changes (queued sound time and a deprecation for backwards compatibility)
 
 #### Bugfixes:
+- `FlxInputText`: cutting text with Ctrl+X dispatches `onTextChange`, like deleting it
 - `FlxVirtualList`: works with fingers too, not only with a mouse, and a tap chooses the row under it. The choice was undone right after
 - `FlxPointers`: a finger or mouse that goes away without being lifted, like when the game loses focus, no longer leaves `FlxDragScroll` and lists waiting for it forever
 - `FlxSequence`: `pause()` also stops the branches of `together` and `then`, and one that is called from a step holds the next step. Endless sequences without anything that takes time go on once per frame instead of freezing the game
