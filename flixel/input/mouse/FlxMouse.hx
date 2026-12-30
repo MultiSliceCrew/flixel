@@ -252,6 +252,11 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 	@:allow(flixel.input.mouse.FlxMouseButton)
 	var _leftButton:FlxMouseButton;
 	
+	#if FLX_UNIT_TEST
+	var testX:Float = 0;
+	var testY:Float = 0;
+	#end
+	
 	#if FLX_MOUSE_ADVANCED
 	/**
 	 * The middle mouse button.
@@ -595,7 +600,7 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 		_prevViewY = viewY;
 		
 		#if FLX_UNIT_TEST // Travis segfaults when game.mouseX / Y is accessed
-		setRawPositionUnsafe(0, 0);
+		setRawPositionUnsafe(testX, testY);
 		#else
 		setRawPositionUnsafe(FlxG.game.mouseX, FlxG.game.mouseY);
 		

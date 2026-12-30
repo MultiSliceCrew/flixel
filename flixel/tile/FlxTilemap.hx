@@ -464,6 +464,9 @@ class FlxTypedTilemap<Tile:FlxTile> extends FlxBaseTilemap<Tile>
 				var futureBitmap:IEmbeddedBitmapData = cast graph.bitmap;
 				futureBitmap.onLoad = function()
 				{
+					if (_flashRect == null || frames == null || frames.parent != graph)
+						return;
+					
 					frames = padTileFrames(tileWidth, tileHeight, graph, actualFramePadding);
 				}
 			}

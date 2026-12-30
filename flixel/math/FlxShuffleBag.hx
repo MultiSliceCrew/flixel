@@ -72,7 +72,10 @@ class FlxShuffleBag<T>
 		random.shuffle(queue);
 		if (avoidRepeat && queue.length > 1 && last != null && queue[queue.length - 1] == last)
 		{
-			final swap:Int = random.int(0, queue.length - 2);
+			final others:Array<Int> = [for (i in 0...queue.length - 1) if (queue[i] != last) i];
+			if (others.length == 0)
+				return;
+			final swap:Int = others[random.int(0, others.length - 1)];
 			final temp:T = queue[swap];
 			queue[swap] = queue[queue.length - 1];
 			queue[queue.length - 1] = temp;

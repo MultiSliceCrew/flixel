@@ -2,6 +2,7 @@ package flixel.ui;
 
 import flixel.FlxSprite;
 import flixel.group.FlxGroup.FlxTypedGroup;
+import flixel.input.FlxPointers;
 import flixel.math.FlxMath;
 import flixel.math.FlxRect;
 import flixel.util.FlxSignal.FlxTypedSignal;
@@ -65,6 +66,7 @@ class FlxVirtualList<T:FlxSprite> extends FlxTypedGroup<T>
 	var dragVelocity:Float = 0;
 	var lastDragY:Float = 0;
 	var isDragging:Bool = false;
+	var pointer:Null<FlxPointerState> = null;
 	var dragMoved:Bool = false;
 	var flinging:Bool = false;
 
@@ -142,56 +144,32 @@ class FlxVirtualList<T:FlxSprite> extends FlxTypedGroup<T>
 
 	function handleInput(elapsed:Float):Void
 	{
-		#if FLX_MOUSE
 		if (itemCount <= 0)
 			return;
-		final mouseX:Float = FlxG.mouse.viewX;
-		final mouseY:Float = FlxG.mouse.viewY;
-		final inside:Bool = viewport.containsXY(mouseX, mouseY);
-		if (mouseWheel && inside && FlxG.mouse.wheel != 0)
+
+		#if FLX_MOUSE
+		if (mouseWheel && FlxG.mouse.wheel != 0 && viewport.containsXY(FlxG.mouse.viewX, FlxG.mouse.viewY))
 			move(FlxG.mouse.wheel > 0 ? -1 : 1);
-		if (!dragging)
-			return;
-		if (FlxG.mouse.justPressed && inside)
-		{
-			isDragging = true;
-			dragMoved = false;
-			flinging = false;
-			dragStart = mouseY;
-			lastDragY = mouseY;
-			dragScroll = scroll;
-			dragVelocity = 0;
-		}
-		if (isDragging && FlxG.mouse.pressed)
-		{
-			final delta:Float = mouseY - lastDragY;
-			if (Math.abs(mouseY - dragStart) > 6)
-				dragMoved = true;
-			scroll = dragScroll - (mouseY - dragStart) / itemHeight;
-			if (elapsed > 0)
-				dragVelocity = dragVelocity * 0.6 + (-delta / itemHeight / elapsed) * 0.4;
-			lastDragY = mouseY;
-			clampScroll();
-		}
-		if (isDragging && FlxG.mouse.justReleased)
-		{
-			isDragging = false;
-			if (!dragMoved)
-			{
-				final index:Int = indexAt(mouseY);
-				if (index >= 0)
+		#end
+
+		if (dragging && pointer == null)
+			for (state in FlxPointers.list)
+				if (state.justPressed && viewport.containsXY(state.x, state.y))
 				{
-					if (index == selected)
-						confirm();
-					else
-						select(index);
+					grab(state);
+					break;
 				}
-			}
+
+		if (pointer != null)
+		{
+			if (!dragging)
+				letGo(false);
+			else if (pointer.pressed)
+				drag(pointer.y, elapsed);
 			else
-				flinging = Math.abs(dragVelocity) > 1;
-			if (!flinging)
-				settle();
+				letGo(pointer.justReleased);
 		}
+
 		if (flinging)
 		{
 			scroll += dragVelocity * elapsed;
@@ -203,7 +181,49 @@ class FlxVirtualList<T:FlxSprite> extends FlxTypedGroup<T>
 				settle();
 			}
 		}
-		#end
+	}
+
+	function grab(state:FlxPointerState):Void
+	{
+		pointer = state;
+		isDragging = true;
+		dragMoved = false;
+		flinging = false;
+		dragStart = state.y;
+		lastDragY = state.y;
+		dragScroll = scroll;
+		dragVelocity = 0;
+	}
+
+	function drag(y:Float, elapsed:Float):Void
+	{
+		if (Math.abs(y - dragStart) > 6)
+			dragMoved = true;
+		scroll = dragScroll - (y - dragStart) / itemHeight;
+		if (elapsed > 0)
+			dragVelocity = dragVelocity * 0.6 + (-(y - lastDragY) / itemHeight / elapsed) * 0.4;
+		lastDragY = y;
+		clampScroll();
+	}
+
+	function letGo(tap:Bool):Void
+	{
+		final y:Float = pointer.y;
+		pointer = null;
+		isDragging = false;
+		if (dragMoved)
+			flinging = Math.abs(dragVelocity) > 1;
+		else if (tap)
+		{
+			final index:Int = indexAt(y);
+			if (index == selected)
+				confirm();
+			else if (index >= 0)
+				select(index);
+			return;
+		}
+		if (!flinging)
+			settle();
 	}
 
 	function settle():Void
@@ -303,6 +323,7 @@ class FlxVirtualList<T:FlxSprite> extends FlxTypedGroup<T>
 	{
 		viewport = flixel.util.FlxDestroyUtil.put(viewport);
 		visibleRows.clear();
+		pointer = null;
 		pool = [];
 		onSelect.removeAll();
 		onChange.removeAll();

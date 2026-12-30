@@ -40,7 +40,8 @@ class FlxComboDetector extends FlxBasic
 	public var useRealTime:Bool = true;
 
 	final combos:Array<ComboDefinition> = [];
-	final history:Array<{action:String, time:Float}> = [];
+	final history:Array<{action:String, time:Float, order:Int}> = [];
+	var presses:Int = 0;
 	var clock:Float = 0;
 	var lastStamp:Float = -1;
 
@@ -60,7 +61,10 @@ class FlxComboDetector extends FlxBasic
 	{
 		removeCombo(name);
 		if (sequence.length > 0)
-			combos.push({name: name, sequence: sequence.copy(), maxGap: maxGap});
+		{
+			combos.push({name: name, sequence: sequence.copy(), maxGap: maxGap, used: 0});
+			combos.sort((a, b) -> b.sequence.length - a.sequence.length);
+		}
 	}
 
 	public function removeCombo(name:String):Void
@@ -107,7 +111,7 @@ class FlxComboDetector extends FlxBasic
 			if (!map.justPressed(action))
 				continue;
 			buffer.press(action);
-			history.push({action: action, time: clock});
+			history.push({action: action, time: clock, order: ++presses});
 			checkCombos();
 		}
 
@@ -123,7 +127,7 @@ class FlxComboDetector extends FlxBasic
 			if (history.length < length)
 				continue;
 			final start = history.length - length;
-			var matched = true;
+			var matched = history[start].order > combo.used;
 			for (i in 0...length)
 			{
 				final entry = history[start + i];
@@ -140,7 +144,7 @@ class FlxComboDetector extends FlxBasic
 			}
 			if (matched)
 			{
-				history.resize(0);
+				combo.used = presses;
 				onCombo.dispatch(combo.name);
 				return;
 			}
@@ -162,4 +166,6 @@ private typedef ComboDefinition =
 	var name:String;
 	var sequence:Array<String>;
 	var maxGap:Float;
+
+	var used:Int;
 }

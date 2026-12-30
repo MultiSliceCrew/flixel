@@ -7,7 +7,8 @@ package flixel.util;
 class FlxJson
 {
 	/**
-	 * Parses JSON written by hand. Comments, trailing commas, a BOM, single quoted strings and NaN or Infinity are accepted.
+	 * Parses JSON written by hand. Comments, trailing commas, a BOM, single quoted strings, keys without quotes,
+	 * numbers like `.5`, `5.`, `+5` or `0xFF`, and NaN or Infinity are accepted.
 	 */
 	public static function parse(text:String):Dynamic
 	{
@@ -179,11 +180,82 @@ class FlxJson
 				continue;
 			}
 
+			if (isWordStart(c))
+			{
+				final word = readWhile(input, i, code -> isWordChar(code) || code == "$".code);
+				i += word.length;
+				if (nextChar(input, i) == ":".code)
+					out.add('"' + word + '"');
+				else
+					out.add(word);
+				continue;
+			}
+
+			if ((c >= "0".code && c <= "9".code) || c == "-".code || c == "+".code || c == ".".code)
+			{
+				final number = readWhile(input, i, code -> isWordChar(code) || code == ".".code || code == "-".code || code == "+".code);
+				i += number.length;
+				if (nextChar(input, i) == ":".code)
+					out.add('"' + number + '"');
+				else
+					out.add(cleanNumber(number));
+				continue;
+			}
+
 			out.addChar(c);
 			i++;
 		}
 
 		return out.toString();
+	}
+
+	static function readWhile(text:String, start:Int, accepts:Int->Bool):String
+	{
+		var end = start;
+		while (end < text.length && accepts(text.charCodeAt(end)))
+			end++;
+		return text.substring(start, end);
+	}
+
+	static function nextChar(text:String, index:Int):Int
+	{
+		while (index < text.length)
+		{
+			final c:Int = text.charCodeAt(index);
+			if (c != " ".code && c != "\n".code && c != "\r".code && c != "\t".code)
+				return c;
+			index++;
+		}
+		return -1;
+	}
+
+	static function cleanNumber(text:String):String
+	{
+		var sign = "";
+		if (text.charAt(0) == "-" || text.charAt(0) == "+")
+		{
+			if (text.charAt(0) == "-")
+				sign = "-";
+			text = text.substr(1);
+		}
+		if (text.length > 2 && text.charAt(0) == "0" && (text.charAt(1) == "x" || text.charAt(1) == "X"))
+		{
+			var value = 0.0;
+			for (i in 2...text.length)
+			{
+				final digit = "0123456789abcdef".indexOf(text.charAt(i).toLowerCase());
+				if (digit < 0)
+					return sign + text;
+				value = value * 16 + digit;
+			}
+			return sign + Std.string(value);
+		}
+		if (text.charAt(0) == ".")
+			text = "0" + text;
+		final point = text.indexOf(".");
+		if (point >= 0 && (point == text.length - 1 || !(text.charCodeAt(point + 1) >= "0".code && text.charCodeAt(point + 1) <= "9".code)))
+			text = text.substr(0, point) + ".0" + text.substr(point + 1);
+		return sign + text;
 	}
 
 	/**
@@ -235,8 +307,7 @@ class FlxJson
 		final last = keys[keys.length - 1];
 		if (isArray(parent))
 		{
-			final index = Std.parseInt(last);
-			return index != null && index >= 0 && index < (parent : Array<Dynamic>).length;
+			return indexIn(parent, last) >= 0;
 		}
 		return isObject(parent) && Reflect.hasField(parent, last);
 	}
@@ -311,7 +382,7 @@ class FlxJson
 			var next:Dynamic = child(current, keys[i]);
 			if (next == null || (!isObject(next) && !isArray(next)))
 			{
-				next = Std.parseInt(keys[i + 1]) != null ? [] : {};
+				next = indexOf(keys[i + 1]) != null ? [] : {};
 				assign(current, keys[i], next);
 			}
 			current = next;
@@ -329,11 +400,10 @@ class FlxJson
 		final last = keys[keys.length - 1];
 		if (isArray(parent))
 		{
-			final index = Std.parseInt(last);
-			final list:Array<Dynamic> = parent;
-			if (index == null || index < 0 || index >= list.length)
+			final index = indexIn(parent, last);
+			if (index < 0)
 				return false;
-			list.splice(index, 1);
+			(parent : Array<Dynamic>).splice(index, 1);
 			return true;
 		}
 		return isObject(parent) && Reflect.deleteField(parent, last);
@@ -522,24 +592,36 @@ class FlxJson
 	{
 		if (isArray(value))
 		{
-			final index = Std.parseInt(key);
-			final list:Array<Dynamic> = value;
-			if (index == null)
-				return null;
-			final real = index < 0 ? list.length + index : index;
-			return real >= 0 && real < list.length ? list[real] : null;
+			final index = indexIn(value, key);
+			return index >= 0 ? (value : Array<Dynamic>)[index] : null;
 		}
 		return isObject(value) ? Reflect.field(value, key) : null;
+	}
+
+	static function indexOf(key:String):Null<Int>
+	{
+		return ~/^-?[0-9]{1,9}$/.match(key) ? Std.parseInt(key) : null;
+	}
+
+	static function indexIn(list:Array<Dynamic>, key:String):Int
+	{
+		final index = indexOf(key);
+		if (index == null)
+			return -1;
+		final real = index < 0 ? list.length + index : index;
+		return real >= 0 && real < list.length ? real : -1;
 	}
 
 	static function assign(container:Dynamic, key:String, value:Dynamic):Void
 	{
 		if (isArray(container))
 		{
-			final index = Std.parseInt(key);
-			if (index == null)
-				return;
 			final list:Array<Dynamic> = container;
+			var index = indexOf(key);
+			if (index != null && index < 0)
+				index += list.length;
+			if (index == null || index < 0)
+				return;
 			while (list.length < index)
 				list.push(null);
 			list[index] = value;
@@ -558,6 +640,11 @@ class FlxJson
 			return false;
 		final end = index + word.length;
 		return end >= text.length || !isWordChar(text.charCodeAt(end));
+	}
+
+	static inline function isWordStart(c:Int):Bool
+	{
+		return (c >= "a".code && c <= "z".code) || (c >= "A".code && c <= "Z".code) || c == "_".code || c == "$".code;
 	}
 
 	static inline function isWordChar(c:Int):Bool

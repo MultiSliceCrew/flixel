@@ -107,14 +107,10 @@ class FlxInputMap
 	{
 		ensure(action);
 		if (removeFromOthers)
-			for (other => list in keys)
-				if (other != action)
-					list.remove(key);
-		final list = keys.get(action);
-		if (slot < list.length)
-			list[slot] = key;
-		else
-			list.push(key);
+			for (other in order)
+				if (other != action && keys.get(other).remove(key))
+					onRebind.dispatch(other);
+		put(keys.get(action), slot, key);
 		onRebind.dispatch(action);
 	}
 
@@ -125,15 +121,25 @@ class FlxInputMap
 	{
 		ensure(action);
 		if (removeFromOthers)
-			for (other => list in buttons)
-				if (other != action)
-					list.remove(button);
-		final list = buttons.get(action);
-		if (slot < list.length)
-			list[slot] = button;
-		else
-			list.push(button);
+			for (other in order)
+				if (other != action && buttons.get(other).remove(button))
+					onRebind.dispatch(other);
+		put(buttons.get(action), slot, button);
 		onRebind.dispatch(action);
+	}
+
+	static function put<T>(list:Array<T>, slot:Int, value:T):Void
+	{
+		final at:Int = list.indexOf(value);
+		if (slot < 0 || slot >= list.length)
+		{
+			if (at < 0)
+				list.push(value);
+			return;
+		}
+		if (at >= 0)
+			list[at] = list[slot];
+		list[slot] = value;
 	}
 
 	/**
@@ -269,10 +275,12 @@ class FlxInputMap
 			final entry:Dynamic = Reflect.field(data, action);
 			if (entry == null)
 				continue;
-			if (Reflect.hasField(entry, 'keys'))
-				keys.set(action, [for (key in (entry.keys : Array<Int>)) (key : FlxKey)]);
-			if (Reflect.hasField(entry, 'buttons'))
-				buttons.set(action, [for (button in (entry.buttons : Array<Int>)) (button : FlxGamepadInputID)]);
+			final savedKeys = codes(Reflect.field(entry, 'keys'));
+			final savedButtons = codes(Reflect.field(entry, 'buttons'));
+			if (savedKeys != null)
+				keys.set(action, [for (key in savedKeys) (key : FlxKey)]);
+			if (savedButtons != null)
+				buttons.set(action, [for (button in savedButtons) (button : FlxGamepadInputID)]);
 			onRebind.dispatch(action);
 		}
 	}
@@ -299,6 +307,13 @@ class FlxInputMap
 			return false;
 		deserialize(Reflect.field(save.data, field));
 		return true;
+	}
+
+	static function codes(value:Dynamic):Null<Array<Int>>
+	{
+		if (!Std.isOfType(value, Array))
+			return null;
+		return [for (code in (value : Array<Dynamic>)) if (Std.isOfType(code, Int)) (code : Int)];
 	}
 
 	function ensure(action:String):Void

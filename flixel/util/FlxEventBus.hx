@@ -9,6 +9,7 @@ private typedef BusListener =
 	var once:Bool;
 	var owner:Null<FlxBasic>;
 	var priority:Int;
+	var removed:Bool;
 }
 
 /**
@@ -70,17 +71,18 @@ class FlxEventBus
 
 	public function off(name:String, ?callback:Dynamic->Void):Void
 	{
-		if (callback == null)
-		{
-			listeners.remove(name);
-			return;
-		}
 		final list = listeners.get(name);
 		if (list == null)
 			return;
+		if (callback == null)
+		{
+			discard(list);
+			listeners.remove(name);
+			return;
+		}
 		for (listener in list.copy())
 			if (Reflect.compareMethods(listener.callback, callback))
-				list.remove(listener);
+				drop(list, listener);
 	}
 
 	/**
@@ -91,7 +93,7 @@ class FlxEventBus
 		for (list in listeners)
 			for (listener in list.copy())
 				if (listener.owner == owner)
-					list.remove(listener);
+					drop(list, listener);
 	}
 
 	/**
@@ -107,13 +109,15 @@ class FlxEventBus
 		var count:Int = 0;
 		for (listener in list.copy())
 		{
+			if (listener.removed)
+				continue;
 			if (listener.owner != null && listener.owner.destroyed)
 			{
-				list.remove(listener);
+				drop(list, listener);
 				continue;
 			}
 			if (listener.once)
-				list.remove(listener);
+				drop(list, listener);
 			listener.callback(data);
 			count++;
 		}
@@ -151,8 +155,28 @@ class FlxEventBus
 
 	public function clear():Void
 	{
-		listeners.clear();
+		clearListeners();
 		sticky.clear();
+	}
+
+	function clearListeners():Void
+	{
+		for (list in listeners)
+			discard(list);
+		listeners.clear();
+	}
+
+	static function drop(list:Array<BusListener>, listener:BusListener):Void
+	{
+		listener.removed = true;
+		list.remove(listener);
+	}
+
+	static function discard(list:Array<BusListener>):Void
+	{
+		for (listener in list)
+			listener.removed = true;
+		list.resize(0);
 	}
 
 	function add(name:String, callback:Dynamic->Void, once:Bool, owner:Null<FlxBasic>, priority:Int):Void
@@ -167,7 +191,8 @@ class FlxEventBus
 			callback: callback,
 			once: once,
 			owner: owner,
-			priority: priority
+			priority: priority,
+			removed: false
 		};
 		var index:Int = list.length;
 		while (index > 0 && list[index - 1].priority < priority)
@@ -182,7 +207,7 @@ class FlxEventBus
 			global = new FlxEventBus();
 			FlxG.signals.preStateSwitch.add(() -> if (!global.keepOnStateSwitch)
 			{
-				global.listeners.clear();
+				global.clearListeners();
 				global.clearSticky();
 			});
 		}

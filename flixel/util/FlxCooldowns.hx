@@ -33,13 +33,10 @@ class FlxCooldowns
 		if (done == null)
 			return;
 		for (key in done)
-		{
 			remaining.remove(key);
-			final callback = callbacks.get(key);
-			callbacks.remove(key);
-			if (callback != null)
-				callback();
-		}
+		for (key in done)
+			if (!remaining.exists(key))
+				finished(key);
 	}
 
 	public function ready(key:String):Bool
@@ -74,13 +71,17 @@ class FlxCooldowns
 
 	public function extend(key:String, amount:Float):Void
 	{
-		if (remaining.exists(key))
-			remaining.set(key, remaining.get(key) + amount);
+		if (!remaining.exists(key))
+			return;
+		remaining.set(key, remaining.get(key) + amount);
+		if (amount > 0)
+			durations.set(key, durations.get(key) + amount);
 	}
 
 	public function cancel(key:String):Void
 	{
 		remaining.remove(key);
+		durations.remove(key);
 		callbacks.remove(key);
 	}
 
@@ -88,8 +89,17 @@ class FlxCooldowns
 	{
 		if (!remaining.exists(key))
 			return;
-		remaining.set(key, 0);
-		update(0);
+		remaining.remove(key);
+		finished(key);
+	}
+
+	function finished(key:String):Void
+	{
+		durations.remove(key);
+		final callback = callbacks.get(key);
+		callbacks.remove(key);
+		if (callback != null)
+			callback();
 	}
 
 	public function timeLeft(key:String):Float

@@ -17,7 +17,7 @@ import flixel.math.FlxMath;
  */
 class FlxCameraShaker extends FlxBasic
 {
-	public var target:FlxCamera;
+	public var target(default, set):FlxCamera;
 
 	/**
 	 * From 0 to 1. Shake strength is trauma raised to `exponent`.
@@ -119,9 +119,15 @@ class FlxCameraShaker extends FlxBasic
 		target.angle += appliedAngle;
 	}
 
+	function set_target(value:FlxCamera):FlxCamera
+	{
+		restore();
+		return target = value;
+	}
+
 	function restore():Void
 	{
-		if (target != null)
+		if (target != null && target.scroll != null)
 		{
 			target.scroll.x -= appliedX;
 			target.scroll.y -= appliedY;
@@ -153,7 +159,7 @@ class FlxCameraShaker extends FlxBasic
 
 	function get_strength():Float
 	{
-		return Math.pow(trauma, exponent);
+		return Math.pow(Math.max(trauma, FlxMath.bound(floor, 0, 1)), exponent);
 	}
 
 	override public function destroy():Void

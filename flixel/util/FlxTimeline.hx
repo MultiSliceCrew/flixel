@@ -59,6 +59,8 @@ class FlxTimeline
 	{
 		if (from != null)
 			seek(from, false);
+		else if (!playing && time > 0 && time >= length)
+			seek(0, false);
 		playing = true;
 		return this;
 	}
@@ -94,7 +96,7 @@ class FlxTimeline
 		{
 			var event = events[i];
 			var end:Float = event.time + (event.duration ?? 0);
-			started[i] = event.time < time || (event.time == time && time > 0);
+			started[i] = event.time < time;
 			ended[i] = end < time;
 		}
 	}
@@ -103,7 +105,10 @@ class FlxTimeline
 	{
 		if (!playing || elapsed <= 0)
 			return;
-		advance(elapsed * speed);
+		if (speed < 0)
+			seek(time + elapsed * speed, false);
+		else
+			advance(elapsed * speed);
 	}
 
 	function advance(delta:Float):Void
@@ -111,13 +116,16 @@ class FlxTimeline
 		var target:Float = time + delta;
 		var total:Float = length;
 		var finished:Bool = false;
+		var overflow:Float = 0;
 		if (target >= total)
 		{
+			overflow = target - total;
 			target = total;
 			finished = true;
 		}
 		time = target;
-		for (i in 0...events.length)
+		var i:Int = -1;
+		while (++i < events.length)
 		{
 			var event = events[i];
 			if (event.time > time)
@@ -144,12 +152,11 @@ class FlxTimeline
 		{
 			if (loop && total > 0)
 			{
-				var overflow:Float = (time + 0) - total;
 				seek(0, false);
 				if (onComplete != null)
 					onComplete();
-				if (overflow > 0)
-					advance(overflow);
+				if (overflow > 0 && playing)
+					advance(overflow % total);
 			}
 			else
 			{

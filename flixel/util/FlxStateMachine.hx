@@ -47,6 +47,8 @@ class FlxStateMachine<T> extends FlxBasic
 	var queued:Null<T>;
 	var hasQueued:Bool = false;
 
+	var goingBack:Bool = false;
+
 	public function new()
 	{
 		super();
@@ -102,7 +104,9 @@ class FlxStateMachine<T> extends FlxBasic
 		previous = old;
 		current = id;
 		stateTime = 0;
-		if (hadOld)
+		final remember = hadOld && !goingBack;
+		goingBack = false;
+		if (remember)
 		{
 			history.push(old);
 			while (history.length > historyLimit)
@@ -132,10 +136,12 @@ class FlxStateMachine<T> extends FlxBasic
 		if (history.length == 0)
 			return false;
 		final target = history.pop();
-		final ok = go(target);
-		if (ok && history.length > 0)
-			history.pop();
-		return ok;
+		goingBack = true;
+		if (go(target))
+			return true;
+		goingBack = false;
+		history.push(target);
+		return false;
 	}
 
 	override public function update(elapsed:Float):Void

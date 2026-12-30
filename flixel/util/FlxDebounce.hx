@@ -11,6 +11,7 @@ class FlxDebounce
 	var callback:Void->Void;
 	var remaining:Float = -1;
 	var hooked:Bool = false;
+	var stamp:Float = 0;
 
 	public function new(delay:Float, callback:Void->Void, useRealTime:Bool = false)
 	{
@@ -21,7 +22,8 @@ class FlxDebounce
 
 	public function call():Void
 	{
-		remaining = delay;
+		remaining = Math.max(0, delay);
+		stamp = haxe.Timer.stamp();
 		hook();
 	}
 
@@ -31,7 +33,8 @@ class FlxDebounce
 			return;
 		remaining = -1;
 		unhook();
-		callback();
+		if (callback != null)
+			callback();
 	}
 
 	public function cancel():Void
@@ -64,9 +67,19 @@ class FlxDebounce
 
 	function tick():Void
 	{
-		remaining -= useRealTime ? FlxG.elapsed / (FlxG.timeScale == 0 ? 1 : FlxG.timeScale) : FlxG.elapsed;
+		if (useRealTime)
+		{
+			final now:Float = haxe.Timer.stamp();
+			remaining -= now - stamp;
+			stamp = now;
+		}
+		else
+			remaining -= FlxG.elapsed;
 		if (remaining <= 0)
+		{
+			remaining = 0;
 			flush();
+		}
 	}
 
 	inline function get_pending():Bool
@@ -94,6 +107,8 @@ class FlxThrottle
 
 	public function call():Bool
 	{
+		if (callback == null)
+			return false;
 		final now = FlxG.game.ticks / 1000;
 		if (now - lastCall >= interval)
 		{

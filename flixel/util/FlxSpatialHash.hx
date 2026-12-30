@@ -29,6 +29,8 @@ class FlxSpatialHash
 	public var count(default, null):Int = 0;
 
 	final cells:Map<Int, Array<FlxObject>> = [];
+
+	final large:Array<FlxObject> = [];
 	final order:ObjectMap<FlxObject, Int> = new ObjectMap();
 	var querySeen:ObjectMap<FlxObject, Bool> = new ObjectMap();
 
@@ -43,6 +45,7 @@ class FlxSpatialHash
 	public function clear():Void
 	{
 		cells.clear();
+		large.resize(0);
 		order.clear();
 		count = 0;
 	}
@@ -68,6 +71,11 @@ class FlxSpatialHash
 		if (!object.alive || object.allowCollisions == NONE || order.exists(object))
 			return;
 		order.set(object, count++);
+		if (!fits(object.width, object.height))
+		{
+			large.push(object);
+			return;
+		}
 		forEachCell(object.x, object.y, object.width, object.height, key ->
 		{
 			var list = cells.get(key);
@@ -86,6 +94,16 @@ class FlxSpatialHash
 	public function query(x:Float, y:Float, width:Float, height:Float, ?result:Array<FlxObject>):Array<FlxObject>
 	{
 		result ??= [];
+		if (!fits(width, height))
+		{
+			for (object in objects())
+				if (touches(object, x, y, width, height))
+					result.push(object);
+			return result;
+		}
+		for (object in large)
+			if (touches(object, x, y, width, height))
+				result.push(object);
 		querySeen.clear();
 		forEachCell(x, y, width, height, key ->
 		{
@@ -176,6 +194,13 @@ class FlxSpatialHash
 		final hash = new FlxSpatialHash(1e9);
 		hash.add(objectOrGroup);
 		return hash.objects();
+	}
+
+	static inline var MAX_CELLS:Int = 1024;
+
+	inline function fits(width:Float, height:Float):Bool
+	{
+		return (width / cellSize + 1) * (height / cellSize + 1) <= MAX_CELLS;
 	}
 
 	inline function touches(object:FlxObject, x:Float, y:Float, width:Float, height:Float):Bool

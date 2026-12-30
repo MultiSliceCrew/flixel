@@ -31,12 +31,25 @@ class FlxTest
 		resetGame();
 	}
 
+	#if FLX_GAMEINPUT_API
+	@:access(lime.ui.Gamepad)
+	function newFakeGamepad(id:Int):lime.ui.Gamepad
+	{
+		final gamepad = new lime.ui.Gamepad(id);
+		#if (js && html5)
+		if (gamepad.__jsGamepad == null)
+			gamepad.__jsGamepad = cast {id: "Fake gamepad", index: id, connected: true, mapping: "standard", axes: [], buttons: []};
+		#end
+		return gamepad;
+	}
+	#end
+
 	@:access(flixel)
 	function step(steps:UInt = 1, ?callback:Void->Void)
 	{
 		for (i in 0...steps)
 		{
-			FlxG.game.step();
+			FlxG.game.step(1000 / FlxG.updateFramerate);
 			if (callback != null)
 				callback();
 			totalSteps++;

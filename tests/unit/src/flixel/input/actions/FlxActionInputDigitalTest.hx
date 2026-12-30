@@ -399,7 +399,7 @@ class FlxActionInputDigitalTest extends FlxTest
 	#if (!flash && FLX_GAMEINPUT_API)
 	function makeFakeGamepad()
 	{
-		var xinput = @:privateAccess new Gamepad(0);
+		var xinput = newFakeGamepad(0);
 		@:privateAccess GameInput.__onGamepadConnect(xinput);
 		var gamepad = FlxG.gamepads.getByID(0);
 		gamepad.model = FlxGamepadModel.XINPUT;
@@ -812,6 +812,10 @@ class FlxActionInputDigitalTest extends FlxTest
 		var button:FlxGamepadButton = gamepad.buttons[gamepad.mapping.getRawID(ID)];
 		if (button == null)
 			return;
+
+		final control = gamepad._device.getControlAt(gamepad.mapping.getRawID(ID));
+		if (control != null)
+			@:privateAccess control.value = pressed ? 1 : 0;
 
 		if (pressed)
 			button.press();

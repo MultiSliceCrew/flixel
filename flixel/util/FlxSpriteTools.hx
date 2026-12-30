@@ -5,6 +5,7 @@ import flixel.FlxObject;
 import flixel.FlxSprite;
 import flixel.graphics.FlxGraphic;
 import flixel.graphics.frames.FlxAtlasFrames;
+import flixel.graphics.frames.FlxAtlasParser;
 import flixel.graphics.frames.FlxFramesCollection;
 import flixel.graphics.frames.FlxTileFrames;
 import flixel.math.FlxPoint;
@@ -410,7 +411,7 @@ class FlxSpriteTools
 			if (combined == null)
 				combined = cast frames;
 			else
-				combined.addAtlas(cast frames, false);
+				combined = combined.concat(cast frames, false);
 		}
 		if (combined != null)
 			sprite.frames = combined;
@@ -513,10 +514,23 @@ class FlxSpriteTools
 	public static function addAllAnimations<T:FlxSprite>(sprite:T, fps:Float = 24, loop:Bool = false, ?play:String):T
 	{
 		final prefixes:Array<String> = framePrefixes(sprite.frames);
+		final names:Map<String, Array<String>> = [];
+		if (sprite.frames != null)
+			for (frame in sprite.frames.frames)
+				if (frame != null && frame.name != null)
+				{
+					final prefix:String = prefixOf(frame.name);
+					if (!names.exists(prefix))
+						names.set(prefix, []);
+					names.get(prefix).push(frame.name);
+				}
 		for (prefix in prefixes)
 		{
-			if (!sprite.animation.exists(prefix))
-				sprite.animation.addByPrefix(prefix, prefix, fps, loop);
+			if (sprite.animation.exists(prefix))
+				continue;
+			final own:Array<String> = names.get(prefix);
+			own.sort(FlxAtlasParser.naturalOrder);
+			sprite.animation.addByNames(prefix, own, fps, loop);
 		}
 		final first:Null<String> = play ?? prefixes[0];
 		if (first != null && sprite.animation.exists(first))
@@ -532,17 +546,22 @@ class FlxSpriteTools
 		final result:Array<String> = [];
 		if (frames == null)
 			return result;
-		final digits:EReg = ~/[\s_-]*\d+$/;
 		for (frame in frames.frames)
 		{
 			if (frame == null || frame.name == null)
 				continue;
-			final name:String = withoutExtension(frame.name);
-			final prefix:String = digits.replace(name, '');
+			final prefix:String = prefixOf(frame.name);
 			if (prefix.length > 0 && !result.contains(prefix))
 				result.push(prefix);
 		}
 		return result;
+	}
+
+	static final digits:EReg = ~/[\s_-]*\d+$/;
+
+	static function prefixOf(name:String):String
+	{
+		return digits.replace(withoutExtension(name), '');
 	}
 
 	/**

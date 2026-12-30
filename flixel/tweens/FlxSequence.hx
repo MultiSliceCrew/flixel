@@ -48,8 +48,16 @@ class FlxSequence
 	final steps:Array<SequenceStep> = [];
 	final liveTweens:Array<FlxTween> = [];
 	final liveTimers:Array<FlxTimer> = [];
+	final liveChildren:Array<FlxSequence> = [];
 	var played:Int = 0;
 	var token:Int = 0;
+
+	var held:Bool = false;
+
+	var waited:Bool = false;
+
+	var roundPending:Bool = false;
+	var roundHooked:Bool = false;
 
 	public static inline function create(?owner:FlxBasic):FlxSequence
 	{
@@ -205,10 +213,20 @@ class FlxSequence
 					child.timeScale = timeScale;
 					build(child);
 					children.push(child);
-					child.onComplete.addOnce(() -> if (--left == 0) done());
+					liveChildren.push(child);
+					child.onComplete.addOnce(() ->
+					{
+						liveChildren.remove(child);
+						if (--left == 0)
+							done();
+					});
 				}
 				for (child in children.copy())
+				{
 					child.start();
+					if (paused)
+						child.pause();
+				}
 			},
 			stop: () -> for (child in children) child.cancel()
 		});
@@ -232,6 +250,8 @@ class FlxSequence
 		finished = false;
 		played = 0;
 		index = -1;
+		held = false;
+		waited = false;
 		next(token);
 		return this;
 	}
@@ -245,6 +265,8 @@ class FlxSequence
 			t.active = false;
 		for (t in liveTimers)
 			t.active = false;
+		for (child in liveChildren)
+			child.pause();
 		return this;
 	}
 
@@ -257,6 +279,13 @@ class FlxSequence
 			t.active = true;
 		for (t in liveTimers)
 			t.active = true;
+		for (child in liveChildren.copy())
+			child.resume();
+		if (held)
+		{
+			held = false;
+			next(token);
+		}
 		return this;
 	}
 
@@ -295,6 +324,11 @@ class FlxSequence
 			cancel();
 			return;
 		}
+		if (paused)
+		{
+			held = true;
+			return;
+		}
 		index++;
 		if (index >= steps.length)
 		{
@@ -302,7 +336,20 @@ class FlxSequence
 			if (repeats < 0 || played <= repeats)
 			{
 				index = -1;
-				next(current);
+				if (waited)
+				{
+					waited = false;
+					next(current);
+				}
+				else
+				{
+					roundPending = true;
+					if (!roundHooked)
+					{
+						roundHooked = true;
+						FlxG.signals.preUpdate.add(startRound);
+					}
+				}
 				return;
 			}
 			running = false;
@@ -319,10 +366,28 @@ class FlxSequence
 			called = true;
 			next(current);
 		});
+		if (!called)
+			waited = true;
+	}
+
+	function startRound():Void
+	{
+		if (roundPending)
+		{
+			roundPending = false;
+			next(token);
+		}
+		if (!roundPending && roundHooked)
+		{
+			roundHooked = false;
+			FlxG.signals.preUpdate.remove(startRound);
+		}
 	}
 
 	function cancelLive():Void
 	{
+		roundPending = false;
+		held = false;
 		if (index >= 0 && index < steps.length)
 			steps[index].stop();
 		for (t in liveTweens.copy())
@@ -331,6 +396,7 @@ class FlxSequence
 			t.cancel();
 		liveTweens.resize(0);
 		liveTimers.resize(0);
+		liveChildren.resize(0);
 	}
 
 	inline function scale():Float

@@ -12,51 +12,51 @@ import flixel.math.FlxPoint;
 class FlxPointerState
 {
 	public static inline var MOUSE_ID:Int = -1;
-	
+
 	public var id(default, null):Int;
 	public var isMouse(get, never):Bool;
 	public var pointer(default, null):FlxPointer;
-	
+
 	/**
 	 * Position in game coordinates.
 	 */
 	public var x(default, null):Float = 0;
 	public var y(default, null):Float = 0;
-	
+
 	/**
 	 * Where the press started, in game coordinates.
 	 */
 	public var startX(default, null):Float = 0;
 	public var startY(default, null):Float = 0;
-	
+
 	/**
 	 * Speed in game pixels per second, smoothed over a few frames.
 	 */
 	public var velocityX(default, null):Float = 0;
 	public var velocityY(default, null):Float = 0;
-	
+
 	public var pressed(default, null):Bool = false;
 	public var justPressed(default, null):Bool = false;
 	public var justReleased(default, null):Bool = false;
-	
+
 	/**
 	 * Seconds since the press started.
 	 */
 	public var holdTime(default, null):Float = 0;
-	
+
 	/**
 	 * Farthest distance from the start of the press, in game pixels, useful to tell taps from drags.
 	 */
 	public var maxDistance(default, null):Float = 0;
-	
+
 	var lastFrame:Int = -1;
-	
+
 	@:allow(flixel.input.FlxPointers)
 	function new(id:Int)
 	{
 		this.id = id;
 	}
-	
+
 	/**
 	 * The position in the world of a camera.
 	 */
@@ -64,15 +64,24 @@ class FlxPointerState
 	{
 		return pointer.getWorldPosition(camera, result);
 	}
-	
+
 	public function overlaps(objectOrGroup:FlxBasic, ?camera:FlxCamera):Bool
 	{
 		return pointer.overlaps(objectOrGroup, camera);
 	}
-	
+
 	inline function get_isMouse():Bool
 		return id == MOUSE_ID;
-		
+
+	@:allow(flixel.input.FlxPointers)
+	function lose():Void
+	{
+		pressed = false;
+		justPressed = false;
+		justReleased = false;
+		velocityX = velocityY = 0;
+	}
+
 	@:allow(flixel.input.FlxPointers)
 	function sample(pointer:FlxPointer, isPressed:Bool, isJustPressed:Bool, isJustReleased:Bool, elapsed:Float, frame:Int):Void
 	{
@@ -122,28 +131,28 @@ class FlxPointers
 	 * Whether the mouse counts as a pointer. Turn it off on touch screens that also emulate a mouse.
 	 */
 	public static var includeMouse:Bool = #if mobile false #else true #end;
-	
+
 	/**
 	 * Pointers that are pressed or were released this frame.
 	 */
 	public static var list(get, never):Array<FlxPointerState>;
-	
+
 	/**
 	 * The pointer that has been pressed the longest, or `null`.
 	 */
 	public static var primary(get, never):Null<FlxPointerState>;
-	
+
 	public static var count(get, never):Int;
 	public static var anyPressed(get, never):Bool;
 	public static var anyJustPressed(get, never):Bool;
 	public static var anyJustReleased(get, never):Bool;
-	
+
 	static final states:Map<Int, FlxPointerState> = [];
 	static final active:Array<FlxPointerState> = [];
 	static var frame:Int = 0;
 	static var sampledFrame:Int = -1;
 	static var listening:Bool = false;
-	
+
 	/**
 	 * The state for a pointer id, `FlxPointerState.MOUSE_ID` for the mouse, if it is active this frame.
 	 */
@@ -155,7 +164,7 @@ class FlxPointers
 				return state;
 		return null;
 	}
-	
+
 	/**
 	 * Whether any pointer is pressed on the object or group.
 	 */
@@ -163,7 +172,7 @@ class FlxPointers
 	{
 		return find(objectOrGroup, camera, 0) != null;
 	}
-	
+
 	/**
 	 * Whether any pointer was pressed down on the object or group this frame.
 	 */
@@ -171,7 +180,7 @@ class FlxPointers
 	{
 		return find(objectOrGroup, camera, 1) != null;
 	}
-	
+
 	/**
 	 * Whether any pointer was lifted over the object or group this frame.
 	 */
@@ -179,7 +188,7 @@ class FlxPointers
 	{
 		return find(objectOrGroup, camera, 2) != null;
 	}
-	
+
 	/**
 	 * Whether any pointer tapped the object this frame: it was lifted over it without moving far or holding long.
 	 */
@@ -191,7 +200,7 @@ class FlxPointers
 				return true;
 		return false;
 	}
-	
+
 	/**
 	 * The first pointer pressed on the object or group, or `null`.
 	 */
@@ -199,7 +208,7 @@ class FlxPointers
 	{
 		return find(objectOrGroup, camera, 0);
 	}
-	
+
 	static function find(objectOrGroup:FlxBasic, camera:Null<FlxCamera>, mode:Int):Null<FlxPointerState>
 	{
 		refresh();
@@ -216,7 +225,7 @@ class FlxPointers
 		}
 		return null;
 	}
-	
+
 	static function refresh():Void
 	{
 		listen();
@@ -225,7 +234,7 @@ class FlxPointers
 		sampledFrame = frame;
 		final elapsed:Float = FlxG.elapsed;
 		active.resize(0);
-		
+
 		#if FLX_MOUSE
 		if (includeMouse && FlxG.mouse != null && FlxG.mouse.enabled)
 		{
@@ -233,10 +242,12 @@ class FlxPointers
 			if (mouse.pressed || mouse.justReleased)
 				active.push(sampleState(FlxPointerState.MOUSE_ID, mouse, mouse.pressed, mouse.justPressed, mouse.justReleased, elapsed));
 			else
-				states.remove(FlxPointerState.MOUSE_ID);
+				forget(FlxPointerState.MOUSE_ID);
 		}
+		else
+			forget(FlxPointerState.MOUSE_ID);
 		#end
-		
+
 		#if FLX_TOUCH
 		if (FlxG.touches != null)
 		{
@@ -251,13 +262,22 @@ class FlxPointers
 			}
 			for (id in [for (key in states.keys()) key])
 				if (id != FlxPointerState.MOUSE_ID && !seen.contains(id))
-					states.remove(id);
+					forget(id);
 		}
 		#end
-		
+
 		active.sort(function(a, b) return a.holdTime > b.holdTime ? -1 : (a.holdTime < b.holdTime ? 1 : 0));
 	}
-	
+
+	static function forget(id:Int):Void
+	{
+		final state = states.get(id);
+		if (state == null)
+			return;
+		state.lose();
+		states.remove(id);
+	}
+
 	static function sampleState(id:Int, pointer:FlxPointer, pressed:Bool, justPressed:Bool, justReleased:Bool, elapsed:Float):FlxPointerState
 	{
 		var state = states.get(id);
@@ -269,7 +289,7 @@ class FlxPointers
 		state.sample(pointer, pressed, justPressed, justReleased, elapsed, frame);
 		return state;
 	}
-	
+
 	static function listen():Void
 	{
 		if (listening)
@@ -281,13 +301,13 @@ class FlxPointers
 			refresh();
 		});
 	}
-	
+
 	static function get_list():Array<FlxPointerState>
 	{
 		refresh();
 		return active.copy();
 	}
-	
+
 	static function get_primary():Null<FlxPointerState>
 	{
 		refresh();
@@ -296,7 +316,7 @@ class FlxPointers
 				return state;
 		return null;
 	}
-	
+
 	static function get_count():Int
 	{
 		refresh();
@@ -306,10 +326,10 @@ class FlxPointers
 				total++;
 		return total;
 	}
-	
+
 	static function get_anyPressed():Bool
 		return count > 0;
-		
+
 	static function get_anyJustPressed():Bool
 	{
 		refresh();
@@ -318,7 +338,7 @@ class FlxPointers
 				return true;
 		return false;
 	}
-	
+
 	static function get_anyJustReleased():Bool
 	{
 		refresh();

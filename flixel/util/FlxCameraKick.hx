@@ -11,7 +11,7 @@ import flixel.FlxG;
  */
 class FlxCameraKick extends FlxBasic
 {
-	public var target:FlxCamera;
+	public var target(default, set):FlxCamera;
 	
 	/**
 	 * How hard the spring pulls the camera back. Higher returns faster.
@@ -142,6 +142,12 @@ class FlxCameraKick extends FlxBasic
 		restore();
 		target = null;
 		super.destroy();
+	}
+	
+	function set_target(value:FlxCamera):FlxCamera
+	{
+		restore();
+		return target = value;
 	}
 	
 	function restore():Void

@@ -345,7 +345,7 @@ class FlxActionInputAnalogTest extends FlxTest
 	#if (!flash && FLX_GAMEINPUT_API)
 	function makeFakeGamepad()
 	{
-		var xinput = @:privateAccess new Gamepad(0);
+		var xinput = newFakeGamepad(0);
 		@:privateAccess GameInput.__onGamepadConnect(xinput);
 		var gamepad = FlxG.gamepads.getByID(0);
 		gamepad.model = FlxGamepadModel.XINPUT;

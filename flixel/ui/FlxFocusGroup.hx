@@ -126,7 +126,9 @@ class FlxFocusGroup<T:FlxObject> extends FlxBasic
 		final usable:Array<T> = items.filter(filter);
 		if (usable.length == 0)
 			return false;
-		final at:Int = current == null ? (amount > 0 ? -1 : 0) : usable.indexOf(current);
+		var at:Int = current == null ? -1 : usable.indexOf(current);
+		if (at < 0 && amount <= 0)
+			at = 0;
 		return focus(usable[((at + amount) % usable.length + usable.length) % usable.length]);
 	}
 

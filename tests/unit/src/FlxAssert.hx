@@ -14,7 +14,7 @@ class FlxAssert
 {
 	public static function areNear(expected:Float, actual:Float, margin = 0.001, ?msg:String, ?info:PosInfos):Void
 	{
-		if (areNearHelper(expected, actual))
+		if (areNearHelper(expected, actual, margin))
 			Assert.assertionCount++;
 		else if (msg != null)
 			Assert.fail(msg, info);

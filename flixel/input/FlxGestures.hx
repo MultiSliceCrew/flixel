@@ -71,6 +71,10 @@ class FlxGestures
 	static var pinchCenterX:Float = 0;
 	static var pinchCenterY:Float = 0;
 	static var pinchMoved:Bool = false;
+	static var pinchStartDistance:Float = 0;
+	static var pinchStartAngle:Float = 0;
+	static var pinchStartX:Float = 0;
+	static var pinchStartY:Float = 0;
 	static var twoFingerStart:Float = 0;
 	static var clock:Float = 0;
 
@@ -330,42 +334,48 @@ class FlxGestures
 			pinchMoved = false;
 			twoFingerStart = clock;
 			cancelled = true;
-			pinchDistance = currentDistance;
-			pinchAngle = currentAngle;
-			pinchCenterX = centerX;
-			pinchCenterY = centerY;
+			pinchDistance = pinchStartDistance = currentDistance;
+			pinchAngle = pinchStartAngle = currentAngle;
+			pinchCenterX = pinchStartX = centerX;
+			pinchCenterY = pinchStartY = centerY;
 			return;
 		}
+
+		if (Math.abs(currentDistance - pinchStartDistance) > tapDistance || distance(centerX, centerY, pinchStartX, pinchStartY) > tapDistance
+			|| Math.abs(turnBetween(pinchStartAngle, currentAngle)) > 10)
+			pinchMoved = true;
+
 
 		if (currentDistance > 0 && pinchDistance > 0 && currentDistance != pinchDistance)
 		{
 			onPinch.dispatch(currentDistance / pinchDistance, centerX, centerY);
-			pinchMoved = true;
 		}
 
-		var turn = currentAngle - pinchAngle;
-		while (turn > 180)
-			turn -= 360;
-		while (turn < -180)
-			turn += 360;
+		var turn = turnBetween(pinchAngle, currentAngle);
 		if (turn != 0)
 		{
 			onRotate.dispatch(turn, centerX, centerY);
-			if (Math.abs(turn) > 2)
-				pinchMoved = true;
 		}
 
 		if (centerX != pinchCenterX || centerY != pinchCenterY)
 		{
 			onTwoFingerPan.dispatch(centerX - pinchCenterX, centerY - pinchCenterY);
-			if (distance(centerX, centerY, pinchCenterX, pinchCenterY) > 2)
-				pinchMoved = true;
 		}
 
 		pinchDistance = currentDistance;
 		pinchAngle = currentAngle;
 		pinchCenterX = centerX;
 		pinchCenterY = centerY;
+	}
+
+	static function turnBetween(from:Float, to:Float):Float
+	{
+		var turn = to - from;
+		while (turn > 180)
+			turn -= 360;
+		while (turn < -180)
+			turn += 360;
+		return turn;
 	}
 
 	static inline function distance(ax:Float, ay:Float, bx:Float, by:Float):Float

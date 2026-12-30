@@ -18,7 +18,11 @@ class FlxWorkJob
 	 */
 	public var progress(default, null):Float = -1;
 	
+	public var error(default, null):Null<haxe.Exception> = null;
+	
 	public var onComplete:Null<Void->Void> = null;
+	
+	public var onError:Null<haxe.Exception->Void> = null;
 	
 	var step:Void->Bool;
 	var total:Int = 0;
@@ -42,7 +46,22 @@ class FlxWorkJob
 	{
 		if (cancelled || done)
 			return true;
-		if (step())
+		var ended:Bool = false;
+		try
+		{
+			ended = step();
+		}
+		catch (e:haxe.Exception)
+		{
+			error = e;
+			cancelled = true;
+			if (onError != null)
+				onError(e);
+			else
+				FlxG.log.error('The job "$name" stopped: ${e.message}');
+			return true;
+		}
+		if (ended)
 		{
 			done = true;
 			progress = 1;

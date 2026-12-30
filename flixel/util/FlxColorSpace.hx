@@ -320,7 +320,7 @@ class FlxColorSpace
 			g = 288.1221695283 * Math.pow(t - 60, -0.0755148492);
 			b = 255;
 		}
-		return FlxColor.fromRGB(Std.int(clampByte(r)), Std.int(clampByte(g)), Std.int(clampByte(b)));
+		return FlxColor.fromRGB(Math.round(clampByte(r)), Math.round(clampByte(g)), Math.round(clampByte(b)));
 	}
 
 	/**
@@ -374,6 +374,9 @@ class FlxColorSpace
 			alpha = number(parts.pop(), 1);
 		if (parts.length != 3 || Math.isNaN(alpha))
 			return null;
+		for (part in parts)
+			if (part != "none" && !isNumber.match(part))
+				return null;
 		alpha = clamp01(alpha);
 		return switch (fn)
 		{
@@ -405,6 +408,8 @@ class FlxColorSpace
 		}
 	}
 
+	static final isNumber = ~/^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)(e[+-]?[0-9]+)?(%|deg|grad|rad|turn)?$/;
+
 	static function parseHex(hex:String):Null<FlxColor>
 	{
 		if (!~/^[0-9a-f]+$/.match(hex))
@@ -429,6 +434,8 @@ class FlxColorSpace
 	static function number(text:String, scale:Float):Float
 	{
 		final value:String = StringTools.trim(text);
+		if (value == "none")
+			return 0;
 		if (StringTools.endsWith(value, "%"))
 			return Std.parseFloat(value.substr(0, value.length - 1)) / 100;
 		final parsed:Float = Std.parseFloat(value);
@@ -440,6 +447,8 @@ class FlxColorSpace
 	static function okNumber(text:String, percentScale:Float):Float
 	{
 		final value:String = StringTools.trim(text);
+		if (value == "none")
+			return 0;
 		if (StringTools.endsWith(value, "%"))
 			return Std.parseFloat(value.substr(0, value.length - 1)) / 100 * percentScale;
 		return Std.parseFloat(value);
@@ -448,8 +457,12 @@ class FlxColorSpace
 	static function hueOf(text:String):Float
 	{
 		final value:String = StringTools.trim(text);
+		if (value == "none")
+			return 0;
 		var hue:Float;
-		if (StringTools.endsWith(value, "turn"))
+		if (StringTools.endsWith(value, "grad"))
+			hue = Std.parseFloat(value.substr(0, value.length - 4)) * 0.9;
+		else if (StringTools.endsWith(value, "turn"))
 			hue = Std.parseFloat(value.substr(0, value.length - 4)) * 360;
 		else if (StringTools.endsWith(value, "rad"))
 			hue = Std.parseFloat(value.substr(0, value.length - 3)) * 180 / Math.PI;

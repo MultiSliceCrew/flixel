@@ -27,7 +27,7 @@ class FlxColorPalette
 
 	public inline function get(index:Int):FlxColor
 	{
-		return colors[((index % colors.length) + colors.length) % colors.length];
+		return colors.length == 0 ? FlxColor.TRANSPARENT : colors[((index % colors.length) + colors.length) % colors.length];
 	}
 
 	public function add(color:FlxColor):FlxColorPalette
@@ -42,11 +42,11 @@ class FlxColorPalette
 	}
 
 	/**
-	 * The palette color closest to `color`, measured in OKLab.
+	 * The palette color closest to `color`, measured in OKLab. An empty palette gives `color` back.
 	 */
 	public function nearest(color:FlxColor):FlxColor
 	{
-		return colors[nearestIndex(color)];
+		return colors.length == 0 ? color : colors[nearestIndex(color)];
 	}
 
 	public function nearestIndex(color:FlxColor):Int
@@ -137,9 +137,9 @@ class FlxColorPalette
 			final grayB:Bool = lb[1] < 0.02;
 			if (grayA != grayB)
 				return grayA ? -1 : 1;
-			if (grayA || Math.abs(la[2] - lb[2]) < 0.5)
-				return compare(la[0], lb[0]);
-			return compare(la[2], lb[2]);
+			final hueA:Int = grayA ? 0 : Math.round(la[2]);
+			final hueB:Int = grayB ? 0 : Math.round(lb[2]);
+			return hueA == hueB ? compare(la[0], lb[0]) : hueA - hueB;
 		});
 		return this;
 	}
@@ -218,7 +218,7 @@ class FlxColorPalette
 	public static function parse(text:String):FlxColorPalette
 	{
 		final palette = new FlxColorPalette();
-		final pattern = ~/(rgba?\([^)]*\)|hsla?\([^)]*\)|oklch\([^)]*\)|oklab\([^)]*\)|[#\w]+)/g;
+		final pattern = ~/((?:rgba?|hs[lvb]a?|hwb|oklch|oklab)\([^)]*\)|[#\w]+)/g;
 		var rest:String = text;
 		while (pattern.match(rest))
 		{

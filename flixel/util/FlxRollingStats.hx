@@ -35,8 +35,21 @@ class FlxRollingStats
 		sum += value;
 		sumSquares += value * value;
 		index = (index + 1) % capacity;
+		if (index == 0 || !Math.isFinite(sum) || !Math.isFinite(sumSquares))
+			recount();
 		last = value;
 		return this;
+	}
+
+	function recount():Void
+	{
+		sum = 0;
+		sumSquares = 0;
+		for (i in 0...count)
+		{
+			sum += values[i];
+			sumSquares += values[i] * values[i];
+		}
 	}
 
 	public function clear():Void

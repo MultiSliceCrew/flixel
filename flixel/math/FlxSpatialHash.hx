@@ -123,6 +123,8 @@ class FlxSpatialHash<T:{}>
 				{
 					final a = list[i];
 					final b = list[j];
+					if (a == b)
+						continue;
 					var pairs = seen.get(a);
 					if (pairs != null && pairs.exists(b))
 						continue;

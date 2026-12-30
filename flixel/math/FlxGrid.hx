@@ -17,6 +17,8 @@ class FlxGrid<T>
 
 	public static function fromArray<T>(width:Int, values:Array<T>):FlxGrid<T>
 	{
+		if (width < 1)
+			width = 1;
 		final grid = new FlxGrid<T>(width, Math.ceil(values.length / width));
 		for (i in 0...values.length)
 			grid.cells[i] = values[i];

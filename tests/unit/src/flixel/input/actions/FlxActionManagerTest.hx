@@ -489,7 +489,7 @@ class FlxActionManagerTest extends FlxTest
 
 	function makeFakeGamepad(id:String, name:String, model:FlxGamepadModel):Gamepad
 	{
-		var limegamepad = @:privateAccess new Gamepad(0);
+		var limegamepad = newFakeGamepad(0);
 		@:privateAccess GameInput.__onGamepadConnect(limegamepad);
 		var gamepad = FlxG.gamepads.getByID(0);
 		gamepad.model = model;

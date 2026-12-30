@@ -26,6 +26,7 @@ class FlxHitStop
 	public static var enabled:Bool = true;
 
 	static var restoreScale:Float = 1;
+	static var appliedScale:Float = 1;
 	static var until:Float = 0;
 	static var listening:Bool = false;
 
@@ -42,10 +43,10 @@ class FlxHitStop
 		{
 			restoreScale = FlxG.timeScale;
 			active = true;
-			FlxG.timeScale = timeScale;
+			FlxG.timeScale = appliedScale = timeScale;
 		}
 		else if (timeScale < FlxG.timeScale)
-			FlxG.timeScale = timeScale;
+			FlxG.timeScale = appliedScale = timeScale;
 		if (now + duration > until)
 			until = now + duration;
 		listen();
@@ -76,7 +77,8 @@ class FlxHitStop
 	{
 		if (!active)
 			return;
-		FlxG.timeScale = restoreScale;
+		if (FlxG.timeScale == appliedScale)
+			FlxG.timeScale = restoreScale;
 		active = false;
 		until = 0;
 	}

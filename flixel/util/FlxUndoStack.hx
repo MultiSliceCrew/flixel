@@ -33,6 +33,8 @@ class FlxUndoStack
 	var groupName:String = "";
 	var groupDepth:Int = 0;
 	var savedAction:Null<FlxUndoAction> = null;
+
+	var savedLost:Bool = false;
 	var running:Bool = false;
 	var clock:Float = 0;
 
@@ -53,9 +55,7 @@ class FlxUndoStack
 
 	public function execute(name:String, redo:Void->Void, undo:Void->Void, ?mergeKey:String):Void
 	{
-		running = true;
-		redo();
-		running = false;
+		run(redo);
 		push(name, undo, redo, mergeKey);
 	}
 
@@ -91,6 +91,8 @@ class FlxUndoStack
 				final dropped = undoList.shift();
 				if (dropped == savedAction)
 					savedAction = null;
+				else if (savedAction == null)
+					savedLost = true;
 			}
 		}
 		onChange.dispatch(this);
@@ -152,9 +154,7 @@ class FlxUndoStack
 		if (undoList.length == 0)
 			return false;
 		final action = undoList.pop();
-		running = true;
-		action.undo();
-		running = false;
+		run(action.undo);
 		redoList.push(action);
 		onChange.dispatch(this);
 		return true;
@@ -165,9 +165,7 @@ class FlxUndoStack
 		if (redoList.length == 0)
 			return false;
 		final action = redoList.pop();
-		running = true;
-		action.redo();
-		running = false;
+		run(action.redo);
 		undoList.push(action);
 		onChange.dispatch(this);
 		return true;
@@ -188,12 +186,14 @@ class FlxUndoStack
 		group = null;
 		groupDepth = 0;
 		savedAction = null;
+		savedLost = false;
 		onChange.dispatch(this);
 	}
 
 	public function markSaved():Void
 	{
 		savedAction = undoList.length > 0 ? undoList[undoList.length - 1] : null;
+		savedLost = false;
 		onChange.dispatch(this);
 	}
 
@@ -227,5 +227,21 @@ class FlxUndoStack
 		return redoList.length;
 
 	function get_dirty():Bool
-		return (undoList.length > 0 ? undoList[undoList.length - 1] : null) != savedAction;
+		return savedLost || (undoList.length > 0 ? undoList[undoList.length - 1] : null) != savedAction;
+
+	function run(action:Void->Void):Void
+	{
+		final before:Bool = running;
+		running = true;
+		try
+		{
+			action();
+		}
+		catch (e:haxe.Exception)
+		{
+			running = before;
+			throw e;
+		}
+		running = before;
+	}
 }

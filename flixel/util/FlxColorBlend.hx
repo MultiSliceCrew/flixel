@@ -89,6 +89,8 @@ class FlxColorBlend
 	{
 		final b = FlxColorSpace.toOKLCH(base);
 		final t = FlxColorSpace.toOKLCH(top);
+		if ((mode == HUE && t[1] < 0.001) || (mode == SATURATION && b[1] < 0.001))
+			return FlxColorSpace.fromOKLCH(b[0], 0, 0, base.alphaFloat);
 		return switch (mode)
 		{
 			case HUE: FlxColorSpace.fromOKLCH(b[0], b[1], t[2], base.alphaFloat);

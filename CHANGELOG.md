@@ -145,6 +145,32 @@
 - Merged the latest FunkinCrew/flixel changes (queued sound time and a deprecation for backwards compatibility)
 
 #### Bugfixes:
+- `FlxVirtualList`: works with fingers too, not only with a mouse, and a tap chooses the row under it. The choice was undone right after
+- `FlxPointers`: a finger or mouse that goes away without being lifted, like when the game loses focus, no longer leaves `FlxDragScroll` and lists waiting for it forever
+- `FlxSequence`: `pause()` also stops the branches of `together` and `then`, and one that is called from a step holds the next step. Endless sequences without anything that takes time go on once per frame instead of freezing the game
+- `FlxTimeline`: loops keep the time that was left over instead of losing it at each turn, `play` from a label includes what is right on it, `play` at the end starts again, callbacks can clear the timeline, and `speed` can be negative
+- `FlxUndoStack`: `dirty` is right after `limit` drops old actions, and an error in an action does not stop the recording
+- `FlxJson`: accepts keys without quotes and numbers like `.5`, `+5` or `0xFF`. Names that start with a number (`2hot`) are not taken for a place in a list, and negative places work in `has`, `set` and `remove`
+- `FlxCooldowns`: callbacks can start or cancel others that end in the same frame, `extend` keeps `progress` above 0, and `finish` works while paused
+- `FlxRollingStats`: one infinite value no longer breaks it for good, and the average does not lose precision over hours
+- `FlxDebounce`: `useRealTime` works when `FlxG.timeScale` is 0
+- `FlxEventBus`: a listener that another one removes during the same event is not called
+- `FlxStateMachine`: `back()` that is refused keeps the history
+- `FlxWorkQueue`: a job that fails is taken out and reported, with `error` and `onError`, instead of failing again in every frame and stopping the rest
+- `FlxComboDetector`: a short combo inside of a longer one no longer makes the long one impossible
+- `FlxInputMap`: rebinding a key that the action already has in another slot swaps the two, `onRebind` also tells about the action that lost the key, and damaged saves are ignored
+- `FlxGestures`: two finger taps are recognized when the fingers move a little
+- `FlxSpriteTools`: `addAllAnimations` does not mix `note` with `note hold`, and `loadAtlases` does not change the atlas that other sprites share
+- `FlxSpatialHash`: objects much bigger than a cell do not freeze the game
+- `FlxCameraShaker`: `floor` shakes without trauma. `FlxCameraShaker` and `FlxCameraKick` give back the offset of the old camera when `target` changes
+- `FlxHitStop`: keeps a `FlxG.timeScale` that the game set during the stop
+- `FlxFocusGroup`: `step` starts from the right end when the chosen item was hidden
+- `FlxShuffleBag`: `avoidRepeat` works with several copies of an item
+- `FlxColorSpace.parseCSS`: understands `grad` and `none`, and gives `null` for text that is not a color. `FlxColorPalette.parse` finds `hsv()` and `hwb()` colors, and empty palettes do not crash
+- `FlxColorBlend`: `HUE` and `SATURATION` with a gray stay gray instead of turning red
+- `FlxG.sound.playMusic`: no error in the log for each music on platforms that can't stream
+- `FlxTilemap`: Fixed a crash on HTML5 when a map was destroyed while its tiles were loading
+- Unit tests: they run again with this fork, and there are more than 80 new ones for its own classes
 - `FlxAtlasFrames`: LibGDX and Spine atlases in the current format (`bounds`, `offsets`, any rotation) load, and rotated regions no longer have width and height swapped
 - `FlxAtlasFrames`: A broken entry is skipped with a warning, instead of losing the whole atlas
 - `FlxAtlasFrames`: Files that start with a byte order mark load

@@ -380,7 +380,7 @@ class AssetFrontEnd
 	 *
 	 * @param   id        The ID or asset path for the sound
 	 * @param   useCache  Whether to allow use of the asset cache. Does nothing.
-	 * @return  A new `Sound` object Note: Dos not return a `FlxSound`
+	 * @return  A new `Sound` object Note: Does not return a `FlxSound`
 	 */
 	public inline function getStreamedSoundUnsafe(id:String, useCache = false):Sound
 	{
@@ -395,19 +395,19 @@ class AssetFrontEnd
 	}
 	
 	/**
-	 * Gets a sound that streams from disk, logs when the asset is not found or if streamingf is not supported
+	 * Gets a sound that streams from disk, logs when the asset is not found.
+	 * Where streaming isn't supported, this gives a regular sound.
 	 * 
 	 * **Note:** If the `FLX_DEFAULT_SOUND_EXT` flag is enabled, you may omit the file extension
 	 * 
 	 * @param   id        The ID or asset path for the sound
 	 * @param   useCache  Whether to allow use of the asset cache. Does nothing.
 	 * @param   logStyle  How to log, if the asset is not found. Uses `LogStyle.ERROR` by default
-	 * @return  A new `Sound` object Note: Dos not return a `FlxSound`
+	 * @return  A new `Sound` object Note: Does not return a `FlxSound`
 	 */
 	public inline function getStreamedSound(id:String, useCache = false, ?logStyle:LogStyle):Sound
 	{
 		var extid = addSoundExtIf(id);
-		#if lime_miniaudio
 		if (!exists(extid, SOUND))
 		{
 			FlxG.log.advanced('Could not find a SOUND asset with ID \'$extid\'.', logStyle ?? LogStyle.ERROR);
@@ -415,9 +415,6 @@ class AssetFrontEnd
 				FlxSafety.assetMissing('SOUND', extid);
 			return null;
 		}
-		#else
-		FlxG.log.advanced('Could not stream SOUND asset with ID \'$extid\', as streaming is unsupported.', logStyle ?? LogStyle.ERROR);
-		#end
 		return getStreamedSoundUnsafe(extid, useCache);
 	}
 	
