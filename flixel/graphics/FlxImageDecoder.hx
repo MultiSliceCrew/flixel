@@ -101,7 +101,7 @@ class FlxImageDecoder
 
 	public static function decodeBitmapData(bytes:Bytes, ?fileName:String):Null<BitmapData>
 	{
-		final image = decodeImage(bytes, fileName);
+		final image = #if (sys && lime_cffi) Image.decodeAs(BGRA32, true, () -> decodeImage(bytes, fileName)) #else decodeImage(bytes, fileName) #end;
 		return image == null ? null : BitmapData.fromImage(image);
 	}
 
