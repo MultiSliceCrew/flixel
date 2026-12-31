@@ -518,6 +518,7 @@ class FlxSound extends FlxBasic
 	 */
 	public function pause():FlxSound
 	{
+		_resumeOnFocus = false;
 		if (!playing)
 			return this;
 			
@@ -560,10 +561,11 @@ class FlxSound extends FlxBasic
 	 */
 	public inline function fadeIn(Duration:Float = 1, From:Float = 0, To:Float = 1, ?onComplete:FlxTween->Void):FlxSound
 	{
+		fadeTween?.cancel();
+		volume = From;
 		if (!playing)
 			play();
 			
-		fadeTween?.cancel();
 		fadeTween = FlxTween.num(From, To, Duration, {onComplete: onComplete}, (f:Float) -> volume = f);
 		return this;
 	}
@@ -656,8 +658,12 @@ class FlxSound extends FlxBasic
 	 */
 	function stopped():Void
 	{
+		final source = _source;
 		if (onComplete != null)
 			onComplete();
+			
+		if (_source == null || _source != source || playing)
+			return;
 			
 		cleanup(autoDestroy);
 	}
@@ -684,6 +690,7 @@ class FlxSound extends FlxBasic
 			
 		active = false;
 		_queuedTime = null;
+		_resumeOnFocus = false;
 		
 		if (resetPosition)
 			_paused = false;
@@ -703,8 +710,10 @@ class FlxSound extends FlxBasic
 	@:allow(flixel.system.frontEnds.SoundFrontEnd)
 	function onFocusLost():Void
 	{
-		_resumeOnFocus = playing;
+		if (!playing)
+			return;
 		pause();
+		_resumeOnFocus = true;
 	}
 	#end
 	
@@ -726,7 +735,7 @@ class FlxSound extends FlxBasic
 	
 	inline function get_playing():Bool
 	{
-		return (_source != null && _source.playing) || (_queuedTime != null && !_paused);
+		return (_source != null && _source.playing) || (_queuedTime != null && !_paused && active);
 	}
 	
 	inline function get_volume():Float

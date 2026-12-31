@@ -107,8 +107,6 @@ class SoundFrontEnd
 	
 		public var ducked(default, null):Bool = false;
 	
-	var _duckTween:Null<flixel.tweens.FlxTween> = null;
-	
 	var _duckRestore:Float = 1;
 	
 	var _duckSound:Null<FlxSound> = null;
@@ -123,7 +121,7 @@ class SoundFrontEnd
 			_duckSound = music;
 		}
 		ducked = true;
-		tweenDuck(music, _duckRestore * volume, duration);
+		fadeTo(music, _duckRestore * volume, duration);
 	}
 	
 	public function unduckMusic(duration = 0.4):Void
@@ -135,20 +133,78 @@ class SoundFrontEnd
 		_duckSound = null;
 		if (target == null || !target.exists)
 			return;
-		tweenDuck(target, _duckRestore, duration);
+		fadeTo(target, _duckRestore, duration);
 	}
 	
-	function tweenDuck(sound:FlxSound, volume:Float, duration:Float):Void
+	var _fades:Array<FlxSoundFade> = [];
+	
+	public function fadeTo(sound:FlxSound, volume:Float, duration = 1.0, ?onComplete:Void->Void):Void
 	{
-		if (_duckTween != null)
-			_duckTween.cancel();
-		_duckTween = null;
+		if (sound == null || !sound.exists)
+			return;
+		cancelFade(sound);
+		if (sound.fadeTween != null)
+			sound.fadeTween.cancel();
 		if (duration <= 0)
 		{
 			sound.volume = volume;
+			if (onComplete != null)
+				onComplete();
 			return;
 		}
-		_duckTween = flixel.tweens.FlxTween.num(sound.volume, volume, duration, {onComplete: _ -> _duckTween = null}, value -> if (sound.exists) sound.volume = value);
+		_fades.push(new FlxSoundFade(sound, volume, duration, onComplete));
+	}
+	
+	public function cancelFade(sound:FlxSound):Bool
+	{
+		for (fade in _fades)
+		{
+			if (fade.sound == sound)
+				return _fades.remove(fade);
+		}
+		return false;
+	}
+	
+	public function isFading(sound:FlxSound):Bool
+	{
+		for (fade in _fades)
+		{
+			if (fade.sound == sound)
+				return true;
+		}
+		return false;
+	}
+	
+	function updateFades(elapsed:Float):Void
+	{
+		if (_fades.length == 0)
+			return;
+		for (fade in _fades.copy())
+		{
+			if (!_fades.contains(fade))
+				continue;
+			if (fade.taken())
+			{
+				_fades.remove(fade);
+				if (fade.sound.exists && fade.sound != music && _leaving.contains(fade.sound))
+					leave(fade.sound);
+				continue;
+			}
+			if (!fade.step(elapsed))
+				continue;
+			_fades.remove(fade);
+			if (fade.onComplete != null)
+				fade.onComplete();
+		}
+	}
+	
+	var _leaving:Array<FlxSound> = [];
+	
+	function leave(sound:FlxSound):Void
+	{
+		_leaving.remove(sound);
+		sound.stop();
+		sound.destroy();
 	}
 	
 	var _namedGroups:Map<String, FlxSoundGroup> = new Map();
@@ -199,7 +255,7 @@ class SoundFrontEnd
 	 */
 	public function playLimited(embeddedSound:FlxSoundAsset, minInterval = 0.05, maxInstances = 4, volume = 1.0, ?group:FlxSoundGroup):Null<FlxSound>
 	{
-		final key:String = Std.string(embeddedSound);
+		final key:String = limitKey(embeddedSound);
 		final now:Float = haxe.Timer.stamp();
 		final last:Null<Float> = _lastPlayed.get(key);
 		if (last != null && now - last < minInterval)
@@ -219,6 +275,22 @@ class SoundFrontEnd
 		return sound;
 	}
 
+	var _limited:haxe.ds.ObjectMap<Dynamic, String> = new haxe.ds.ObjectMap();
+	var _limitedCount:Int = 0;
+	
+	function limitKey(asset:Dynamic):String
+	{
+		if (Std.isOfType(asset, String))
+			return asset;
+		var key:Null<String> = _limited.get(asset);
+		if (key == null)
+		{
+			key = '#${_limitedCount++}';
+			_limited.set(asset, key);
+		}
+		return key;
+	}
+	
 	/**
 	 * Plays a sound that comes from a point in the world: it gets quieter with distance from
 	 * `listener` and pans left or right. Pass `source` to have it follow an object while it plays.
@@ -287,9 +359,6 @@ class SoundFrontEnd
 		{
 			ducked = false;
 			_duckSound = null;
-			if (_duckTween != null)
-				_duckTween.cancel();
-			_duckTween = null;
 		}
 		final next = new FlxSound();
 		next.loadAudio(embeddedMusic, stream, looped, false);
@@ -299,20 +368,16 @@ class SoundFrontEnd
 		next.play();
 		music = next;
 		if (duration > 0)
-			next.fadeIn(duration, 0, volume);
+			fadeTo(next, volume, duration);
 		if (old != null && old != next)
 		{
 			if (duration > 0 && old.playing)
-				old.fadeOut(duration, 0, _ ->
-				{
-					old.stop();
-					old.destroy();
-				});
-			else
 			{
-				old.stop();
-				old.destroy();
+				_leaving.push(old);
+				fadeTo(old, 0, duration, () -> leave(old));
 			}
+			else
+				leave(old);
 		}
 		return next;
 	}
@@ -340,6 +405,13 @@ class SoundFrontEnd
 		else if (music.active)
 		{
 			music.stop();
+		}
+		
+		cancelFade(music);
+		if (_duckSound == music)
+		{
+			ducked = false;
+			_duckSound = null;
 		}
 		
 		music.loadAudio(embeddedMusic, stream, looped, false);
@@ -472,14 +544,14 @@ class SoundFrontEnd
 	 */
 	public function pause():Void
 	{
-		if (music != null && music.exists && music.active)
+		if (music != null && music.exists)
 		{
 			music.pause();
 		}
 		
 		for (sound in list.members)
 		{
-			if (sound != null && sound.exists && sound.active)
+			if (sound != null && sound.exists)
 			{
 				sound.pause();
 			}
@@ -571,6 +643,10 @@ class SoundFrontEnd
 			music.destroy();
 			music = null;
 		}
+		
+		if (forceDestroy)
+			for (sound in _leaving.copy())
+				leave(sound);
 		
 		for (sound in list.members)
 		{
@@ -673,6 +749,7 @@ class SoundFrontEnd
 		if (list != null && list.active)
 			list.update(elapsed);
 
+		updateFades(elapsed);
 		updateAllPositional();
 			
 		#if FLX_KEYBOARD
@@ -696,6 +773,9 @@ class SoundFrontEnd
 			music.onFocusLost();
 		}
 		
+		for (sound in _leaving)
+			sound.onFocusLost();
+		
 		for (sound in list.members)
 		{
 			if (sound != null)
@@ -712,6 +792,9 @@ class SoundFrontEnd
 		{
 			music.onFocus();
 		}
+		
+		for (sound in _leaving)
+			sound.onFocus();
 		
 		for (sound in list.members)
 		{
@@ -760,6 +843,42 @@ class SoundFrontEnd
 	}
 }
 #end
+
+private class FlxSoundFade
+{
+	public final sound:flixel.sound.FlxSound;
+	public final onComplete:Null<Void->Void>;
+	
+	final from:Float;
+	final to:Float;
+	final duration:Float;
+	var elapsed:Float = 0;
+	var last:Float;
+	
+	public function new(sound:flixel.sound.FlxSound, to:Float, duration:Float, onComplete:Null<Void->Void>)
+	{
+		this.sound = sound;
+		this.to = to;
+		this.duration = duration;
+		this.onComplete = onComplete;
+		from = sound.volume;
+		last = from;
+	}
+	
+	public function taken():Bool
+	{
+		return !sound.exists || Math.abs(sound.volume - last) > 0.000001 || (sound.fadeTween != null && sound.fadeTween.active);
+	}
+	
+	public function step(seconds:Float):Bool
+	{
+		elapsed += seconds;
+		final done:Bool = elapsed >= duration;
+		sound.volume = done ? to : from + (to - from) * (elapsed / duration);
+		last = sound.volume;
+		return done;
+	}
+}
 
 private class FlxPositionalSound
 {
