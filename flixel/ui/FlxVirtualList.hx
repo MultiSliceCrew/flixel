@@ -4,6 +4,7 @@ import flixel.FlxSprite;
 import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.input.FlxPointers;
 import flixel.math.FlxMath;
+import flixel.math.FlxPoint;
 import flixel.math.FlxRect;
 import flixel.util.FlxSignal.FlxTypedSignal;
 
@@ -57,6 +58,20 @@ class FlxVirtualList<T:FlxSprite> extends FlxTypedGroup<T>
 	 */
 	public var style:Null<(T, Int, Float) -> Void> = null;
 
+	public var path:Null<(Float, FlxPoint) -> Void> = null;
+
+	public var keyOf:Null<Int->String> = null;
+
+	public var onPress:Null<(T, Int, FlxPoint) -> Bool> = null;
+
+	public var hitTest:Null<(T, FlxPoint) -> Bool> = null;
+
+	public var interactive:Bool = true;
+
+	public var followDrag:Bool = false;
+
+	public var moving(get, never):Bool;
+
 	var factory:Void->T;
 	var bind:(T, Int) -> Void;
 	var visibleRows:Map<Int, T> = [];
@@ -69,6 +84,14 @@ class FlxVirtualList<T:FlxSprite> extends FlxTypedGroup<T>
 	var pointer:Null<FlxPointerState> = null;
 	var dragMoved:Bool = false;
 	var flinging:Bool = false;
+	var keys:Map<Int, String> = [];
+	var selectedKey:Null<String> = null;
+	var place:FlxPoint = FlxPoint.get();
+	var enterTime:Float = -1;
+	var enterX:Float = 0;
+	var enterY:Float = 0;
+	var enterDuration:Float = 0;
+	var enterStagger:Float = 0;
 
 	public function new(x:Float, y:Float, width:Float, height:Float, itemHeight:Float, factory:Void->T, bind:(T, Int) -> Void, itemCount:Int = 0)
 	{
@@ -93,6 +116,7 @@ class FlxVirtualList<T:FlxSprite> extends FlxTypedGroup<T>
 		if (target == selected)
 			return;
 		selected = target;
+		selectedKey = keyFor(selected);
 		onChange.dispatch(selected);
 	}
 
@@ -116,6 +140,79 @@ class FlxVirtualList<T:FlxSprite> extends FlxTypedGroup<T>
 			bind(sprite, index);
 	}
 
+	public function sync(count:Int):Void
+	{
+		final previous:Int = selected;
+		final hadItems:Bool = itemCount > 0;
+		if (keyOf == null)
+		{
+			itemCount = count;
+			scroll += selected - previous;
+			return;
+		}
+		if (selectedKey == null && hadItems)
+			selectedKey = keys.get(selected);
+		final places:Map<String, Int> = [];
+		for (index in 0...count)
+			places.set(keyOf(index), index);
+		final moved:Map<Int, T> = [];
+		final movedKeys:Map<Int, String> = [];
+		for (index => sprite in visibleRows)
+		{
+			final key:Null<String> = keys.get(index);
+			final next:Null<Int> = key == null ? null : places.get(key);
+			if (next == null || moved.exists(next))
+			{
+				sprite.kill();
+				pool.push(sprite);
+				continue;
+			}
+			moved.set(next, sprite);
+			movedKeys.set(next, key);
+			bind(sprite, next);
+		}
+		visibleRows = moved;
+		keys = movedKeys;
+		@:bypassAccessor itemCount = count < 0 ? 0 : count;
+		final found:Null<Int> = selectedKey == null ? null : places.get(selectedKey);
+		selected = found != null ? found : Std.int(FlxMath.bound(previous, 0, Math.max(0, itemCount - 1)));
+		selectedKey = keyFor(selected);
+		scroll += selected - previous;
+		clampScroll();
+	}
+
+	public function enter(fromX:Float, fromY:Float = 0, duration:Float = 0.4, stagger:Float = 0.04):Void
+	{
+		enterX = fromX;
+		enterY = fromY;
+		enterDuration = duration;
+		enterStagger = stagger;
+		enterTime = 0;
+		layout();
+	}
+
+	public function rowAt(point:FlxPoint):Int
+	{
+		if (hitTest == null)
+			return indexAt(point.y);
+		if (visibleRows.exists(selected) && hitTest(visibleRows.get(selected), point))
+			return selected;
+		for (index => sprite in visibleRows)
+			if (hitTest(sprite, point))
+				return index;
+		return -1;
+	}
+
+	function keyFor(index:Int):Null<String>
+	{
+		return keyOf == null || index < 0 || index >= itemCount ? null : keyOf(index);
+	}
+
+	inline function get_moving():Bool
+	{
+		return isDragging || flinging;
+	}
+
 	public function spriteFor(index:Int):Null<T>
 	{
 		return visibleRows.get(index);
@@ -130,7 +227,17 @@ class FlxVirtualList<T:FlxSprite> extends FlxTypedGroup<T>
 
 	override public function update(elapsed:Float):Void
 	{
-		handleInput(elapsed);
+		if (interactive)
+			handleInput(elapsed);
+		else if (pointer != null || flinging)
+		{
+			pointer = null;
+			isDragging = false;
+			flinging = false;
+			settle();
+		}
+		if (enterTime >= 0)
+			enterTime += elapsed;
 		if (!isDragging && !flinging)
 		{
 			final blend:Float = lerpSpeed <= 0 ? 1 : 1 - Math.exp(-lerpSpeed * elapsed);
@@ -175,6 +282,8 @@ class FlxVirtualList<T:FlxSprite> extends FlxTypedGroup<T>
 			scroll += dragVelocity * elapsed;
 			dragVelocity *= Math.exp(-friction * elapsed);
 			clampScroll();
+			if (followDrag)
+				follow();
 			if (Math.abs(dragVelocity) < 0.5)
 			{
 				flinging = false;
@@ -204,24 +313,43 @@ class FlxVirtualList<T:FlxSprite> extends FlxTypedGroup<T>
 			dragVelocity = dragVelocity * 0.6 + (-(y - lastDragY) / itemHeight / elapsed) * 0.4;
 		lastDragY = y;
 		clampScroll();
+		if (followDrag && dragMoved)
+			follow();
+	}
+
+	function follow():Void
+	{
+		final target:Int = Math.round(scroll);
+		final index:Int = wrap ? ((target % itemCount) + itemCount) % itemCount : Std.int(FlxMath.bound(target, 0, itemCount - 1));
+		if (index == selected)
+			return;
+		selected = index;
+		selectedKey = keyFor(selected);
+		onChange.dispatch(selected);
 	}
 
 	function letGo(tap:Bool):Void
 	{
-		final y:Float = pointer.y;
+		final point:FlxPoint = FlxPoint.weak(pointer.x, pointer.y);
 		pointer = null;
 		isDragging = false;
 		if (dragMoved)
 			flinging = Math.abs(dragVelocity) > 1;
 		else if (tap)
 		{
-			final index:Int = indexAt(y);
-			if (index == selected)
+			final index:Int = rowAt(point);
+			final sprite:Null<T> = visibleRows.get(index);
+			final used:Bool = sprite != null && onPress != null && onPress(sprite, index, point);
+			point.putWeak();
+			if (used)
+				return;
+			if (index == selected && index >= 0)
 				confirm();
 			else if (index >= 0)
 				select(index);
 			return;
 		}
+		point.putWeak();
 		if (!flinging)
 			settle();
 	}
@@ -233,8 +361,10 @@ class FlxVirtualList<T:FlxSprite> extends FlxTypedGroup<T>
 		selected = wrap ? ((target % itemCount) + itemCount) % itemCount : Std.int(FlxMath.bound(target, 0, itemCount - 1));
 		if (wrap)
 			scroll -= target - selected;
-		if (selected != previous)
-			onChange.dispatch(selected);
+		if (selected == previous)
+			return;
+		selectedKey = keyFor(selected);
+		onChange.dispatch(selected);
 	}
 
 	function clampScroll():Void
@@ -277,9 +407,13 @@ class FlxVirtualList<T:FlxSprite> extends FlxTypedGroup<T>
 				continue;
 			final sprite:T = visibleRows.get(index);
 			visibleRows.remove(index);
+			keys.remove(index);
 			sprite.kill();
 			pool.push(sprite);
 		}
+		if (enterTime >= enterDuration + enterStagger * rows.length)
+			enterTime = -1;
+		final first:Int = rows.length > 0 ? rows[0] : 0;
 		for (index => row in indices)
 		{
 			var sprite:Null<T> = visibleRows.get(index);
@@ -288,11 +422,21 @@ class FlxVirtualList<T:FlxSprite> extends FlxTypedGroup<T>
 				sprite = pool.length > 0 ? pool.pop() : add(factory());
 				sprite.revive();
 				visibleRows.set(index, sprite);
+				if (keyOf != null)
+					keys.set(index, keyOf(index));
 				bind(sprite, index);
 			}
 			final distance:Float = row - scroll;
-			sprite.x = viewport.x + Math.abs(distance) * curve;
-			sprite.y = viewport.y + viewport.height * anchor - itemHeight / 2 + distance * itemHeight;
+			place.set(viewport.x + Math.abs(distance) * curve, viewport.y + viewport.height * anchor - itemHeight / 2 + distance * itemHeight);
+			if (path != null)
+				path(distance, place);
+			if (enterTime >= 0)
+			{
+				final progress:Float = enterDuration <= 0 ? 1 : FlxMath.bound((enterTime - (row - first) * enterStagger) / enterDuration, 0, 1);
+				final rest:Float = (1 - progress) * (1 - progress) * (1 - progress);
+				place.add(enterX * rest, enterY * rest);
+			}
+			sprite.setPosition(place.x, place.y);
 			if (style != null)
 				style(sprite, index, distance);
 		}
@@ -306,6 +450,7 @@ class FlxVirtualList<T:FlxSprite> extends FlxTypedGroup<T>
 			pool.push(sprite);
 		}
 		visibleRows.clear();
+		keys.clear();
 	}
 
 	function set_itemCount(value:Int):Int
@@ -316,12 +461,14 @@ class FlxVirtualList<T:FlxSprite> extends FlxTypedGroup<T>
 			selected = itemCount - 1;
 		if (itemCount == 0)
 			selected = 0;
+		selectedKey = keyFor(selected);
 		return itemCount;
 	}
 
 	override public function destroy():Void
 	{
 		viewport = flixel.util.FlxDestroyUtil.put(viewport);
+		place = flixel.util.FlxDestroyUtil.put(place);
 		visibleRows.clear();
 		pointer = null;
 		pool = [];

@@ -172,6 +172,7 @@
 - `FlxColorBlend`: `HUE` and `SATURATION` with a gray stay gray instead of turning red
 - `FlxG.sound.playMusic`: no error in the log for each music on platforms that can't stream
 - `FlxTilemap`: Fixed a crash on HTML5 when a map was destroyed while its tiles were loading
+- `FlxVirtualList`: rows can follow any curve with `path`, `sync` changes the items keeping the selected one and every row in its place with `keyOf`, rows can slide in with `enter`, and `onPress`, `hitTest`, `followDrag` and `interactive` for menus where a row has more than one button
 - Unit tests: they run again with this fork, and there are more than 80 new ones for its own classes
 - `FlxAtlasFrames`: LibGDX and Spine atlases in the current format (`bounds`, `offsets`, any rotation) load, and rotated regions no longer have width and height swapped
 - `FlxAtlasFrames`: A broken entry is skipped with a warning, instead of losing the whole atlas
